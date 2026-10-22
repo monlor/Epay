@@ -1,4 +1,4 @@
-FROM php:8.1-apache
+FROM php:8.3-apache
 
 LABEL maintainer="me@monlor.com"
 LABEL version="2.1.0"
