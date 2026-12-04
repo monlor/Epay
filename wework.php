@@ -9,6 +9,7 @@ $msg_contact_prepend = '支付未到账等问题可';
 $msg_contact_btn = '联系人工客服';
 
 
+if(empty($conf['wework_token']) || empty($conf['wework_aeskey'])) exit('未配置企业微信回调参数');
 $weworkMsg = new \lib\wechat\WeWorkMsg($conf['wework_token'], $conf['wework_aeskey']);
 
 if(isset($_GET['echostr'])) {

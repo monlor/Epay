@@ -239,7 +239,16 @@ case 'wximg':
 	$channelid = intval($_GET['channel']);
 	$subchannelid = intval($_GET['subchannel']);
 	$media_id = $_GET['mediaid'];
-	$channel = $subchannelid ? \lib\Channel::getSub($subchannelid) : \lib\Channel::get($channelid);
+	if($subchannelid){
+		$sub = $DB->find('subchannel', 'id', ['id'=>$subchannelid, 'uid'=>$uid]);
+		if(!$sub) exit();
+		$channel = \lib\Channel::getSub($subchannelid);
+	}else{
+		$hasComplain = $DB->find('complain', 'id', ['uid'=>$uid, 'channel'=>$channelid]);
+		if(!$hasComplain) exit();
+		$channel = \lib\Channel::get($channelid);
+	}
+	if(!$channel) exit();
 	$model = \lib\Complain\CommUtil::getModel($channel);
 	$image = $model->getImage($media_id);
 	if($image !== false){

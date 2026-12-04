@@ -14,9 +14,11 @@ if (function_exists("ignore_user_abort"))
 @header('Content-Type: text/html; charset=UTF-8');
 
 if(empty($conf['cronkey']))exit("请先设置好监控密钥");
-if($conf['cronkey']!=$_GET['key'])exit("监控密钥不正确");
+if(!isset($_GET['key']) || !is_string($_GET['key']) || !hash_equals((string)$conf['cronkey'], $_GET['key']))exit("监控密钥不正确");
 
 if($_GET['do']=='settle'){
+	if($DB->getColumn("SELECT GET_LOCK('epay_cron_settle', 0)") != 1) exit('自动生成结算列表正在执行中');
+	try{
 	$settle_time=getSetting('settle_time', true);
 	if(strtotime($settle_time)>=strtotime(date("Y-m-d").' 00:00:00'))exit('自动生成结算列表今日已完成');
 	$rs=$DB->query("SELECT * from pre_user where money>={$conf['settle_money']} and settle=1 and status=1 and account is not null and username is not null");
@@ -63,6 +65,9 @@ if($_GET['do']=='settle'){
 	}
 	saveSetting('settle_time', $date);
 	exit('自动生成结算列表成功 allmony='.$allmoney.' num='.$i);
+	}finally{
+		$DB->getColumn("SELECT RELEASE_LOCK('epay_cron_settle')");
+	}
 }
 elseif($_GET['do']=='order'){
 	$order_time=getSetting('order_time', true);
@@ -350,6 +355,8 @@ elseif($_GET['do']=='plugin'){
 elseif($_GET['do']=='transfer'){
 	if(!$conf['auto_settle_money']) exit('未开启自动结算转账功能');
 	if(!$conf['transfer_alipay']) exit('未设置支付宝转账接口通道');
+	if($DB->getColumn("SELECT GET_LOCK('epay_cron_transfer', 0)") != 1) exit('自动结算转账正在执行中');
+	try{
 	$payee_err_code = [ //收款方原因导致的失败编码
 		'PAYEE_NOT_EXIST','PAYEE_ACCOUNT_STATUS_ERROR','CARD_BIN_ERROR','PAYEE_CARD_INFO_ERROR','PERM_AML_NOT_REALNAME_REV','PAYEE_USER_INFO_ERROR','PAYEE_ACC_OCUPIED','PERMIT_NON_BANK_LIMIT_PAYEE','PAYEE_TRUSTEESHIP_ACC_OVER_LIMIT','PAYEE_ACCOUNT_NOT_EXSIT','PAYEE_USERINFO_STATUS_ERROR','TRUSTEESHIP_RECIEVE_QUOTA_LIMIT','EXCEED_LIMIT_UNRN_DM_AMOUNT','INVALID_CARDNO','RELEASE_USER_FORBBIDEN_RECIEVE','PAYEE_USER_TYPE_ERROR','PAYEE_NOT_RELNAME_CERTIFY','PERMIT_LIMIT_PAYEE',
 
@@ -398,4 +405,7 @@ elseif($_GET['do']=='transfer'){
 		}
 	}
 	echo '成功结算'.$success.'个商户<br/>';
+	}finally{
+		$DB->getColumn("SELECT RELEASE_LOCK('epay_cron_transfer')");
+	}
 }

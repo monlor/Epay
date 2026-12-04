@@ -37,14 +37,19 @@ case 'transferList':
 		}
 	}
 	if(isset($_POST['value']) && !empty($_POST['value'])) {
-		if($_POST['column']=='username'||$_POST['column']=='desc'){
-			$sql.=" AND `{$_POST['column']}` LIKE '%{$_POST['value']}%'";
-		}else{
-			$sql.=" AND `{$_POST['column']}`='{$_POST['value']}'";
+		$allowedCols = ['biz_no','out_biz_no','pay_order_no','account','username','money','desc','uid'];
+		$col = $_POST['column'] ?? '';
+		$val = daddslashes($_POST['value']);
+		if(in_array($col, $allowedCols, true)){
+			if($col=='username'||$col=='desc'){
+				$sql.=" AND `{$col}` LIKE '%{$val}%'";
+			}else{
+				$sql.=" AND `{$col}`='{$val}'";
+			}
 		}
 	}
-	$offset = intval($_POST['offset']);
-	$limit = intval($_POST['limit']);
+	$offset = max(0, intval($_POST['offset']));
+	$limit = max(1, intval($_POST['limit']));
 	$total = $DB->getColumn("SELECT count(*) from pre_transfer WHERE{$sql}");
 	$list = $DB->getAll("SELECT * FROM pre_transfer WHERE{$sql} order by biz_no desc limit $offset,$limit");
 	$list2 = [];
@@ -90,10 +95,15 @@ case 'statistics':
 		}
 	}
 	if(isset($_POST['value']) && !empty($_POST['value'])) {
-		if($_POST['column']=='username'||$_POST['column']=='desc'){
-			$sql.=" AND `{$_POST['column']}` LIKE '%{$_POST['value']}%'";
-		}else{
-			$sql.=" AND `{$_POST['column']}`='{$_POST['value']}'";
+		$allowedCols = ['biz_no','out_biz_no','pay_order_no','account','username','money','desc','uid'];
+		$col = $_POST['column'] ?? '';
+		$val = daddslashes($_POST['value']);
+		if(in_array($col, $allowedCols, true)){
+			if($col=='username'||$col=='desc'){
+				$sql.=" AND `{$col}` LIKE '%{$val}%'";
+			}else{
+				$sql.=" AND `{$col}`='{$val}'";
+			}
 		}
 	}
 	$totalMoney = $DB->getColumn("SELECT SUM(money) FROM pre_transfer WHERE{$sql} AND status<>2");

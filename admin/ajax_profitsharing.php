@@ -13,10 +13,12 @@ case 'receiverList':
 	$sql = " 1=1";
 	if(isset($_POST['value']) && !empty($_POST['value'])) {
 		$value=daddslashes($_POST['value']);
-		if($_POST['column'] == 'info'){
+		$allowedCols = ['id','channel','subchannel','account','name','info','rate'];
+		$col = $_POST['column'] ?? '';
+		if($col == 'info'){
 			$sql .= " AND (A.`info` LIKE '%{$value}%' OR A.`account` LIKE '%{$value}%')";
-		}else{
-			$sql .= " AND A.`{$_POST['column']}`='{$value}'";
+		}elseif(in_array($col, $allowedCols, true)){
+			$sql .= " AND A.`{$col}`='{$value}'";
 		}
 	}
 	$offset = intval($_POST['offset']);
@@ -55,7 +57,12 @@ case 'orderList':
 		}
 	}
 	if(isset($_POST['value']) && !empty($_POST['value'])) {
-		$sql.=" AND A.`{$_POST['column']}`='{$_POST['value']}'";
+		$allowedCols = ['trade_no','api_trade_no','settle_no','money','rid'];
+		$col = $_POST['column'] ?? '';
+		if(in_array($col, $allowedCols, true)){
+			$val = daddslashes($_POST['value']);
+			$sql.=" AND A.`{$col}`='{$val}'";
+		}
 	}
 	$offset = intval($_POST['offset']);
 	$limit = intval($_POST['limit']);
@@ -337,11 +344,14 @@ case 'statistics':
         }
     }
     if(isset($_POST['value']) && !empty($_POST['value'])) {
-        $column = daddslashes($_POST['column']);
-        if($column == 'money'){
-            $sql .= " AND {$column}='".floatval($_POST['value'])."'";
-        }else{
-            $sql .= " AND {$column}='".daddslashes($_POST['value'])."'";
+        $allowedCols = ['trade_no','api_trade_no','settle_no','money','rid'];
+        $column = $_POST['column'] ?? '';
+        if(in_array($column, $allowedCols, true)){
+            if($column == 'money'){
+                $sql .= " AND `{$column}`='".floatval($_POST['value'])."'";
+            }else{
+                $sql .= " AND `{$column}`='".daddslashes($_POST['value'])."'";
+            }
         }
     }
 

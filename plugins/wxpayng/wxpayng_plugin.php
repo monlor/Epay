@@ -477,7 +477,7 @@ class wxpayng_plugin
 		}
 
 		if ($data['trade_state'] == 'SUCCESS') {
-			if($data['out_trade_no'] == TRADE_NO){
+			if($data['out_trade_no'] == TRADE_NO && (!isset($data['amount']['total']) || intval($data['amount']['total']) == intval(round($order['realmoney'] * 100)))){
 				processNotify($order, $data['id'], $data['payer']['openid']);
 			}
 		}

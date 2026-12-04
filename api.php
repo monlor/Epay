@@ -13,10 +13,10 @@ $act=isset($_GET['act'])?daddslashes($_GET['act']):null;
 if($act=='query')
 {
 	$pid=intval($_GET['pid']);
-	$key=daddslashes($_GET['key']);
-	$userrow=$DB->getRow("SELECT * FROM pre_user WHERE uid='{$pid}' limit 1");
+	$key=(string)($_GET['key'] ?? '');
+	$userrow=$DB->getRow("SELECT * FROM pre_user WHERE uid=:uid limit 1", [':uid'=>$pid]);
 	if(!$userrow) exit(json_encode(['code'=>-3, 'msg'=>'商户ID不存在']));
-	if($key!==$userrow['key']) exit(json_encode(['code'=>-3, 'msg'=>'商户密钥错误']));
+	if(!hash_equals((string)$userrow['key'], $key)) exit(json_encode(['code'=>-3, 'msg'=>'商户密钥错误']));
 	if($userrow['keytype'] == 1) exit(json_encode(['code'=>-3, 'msg'=>'该商户只能使用RSA签名类型']));
 
 	$orders=$DB->getColumn("SELECT count(*) from pre_order WHERE uid={$pid}");
@@ -31,13 +31,15 @@ if($act=='query')
 elseif($act=='settle')
 {
 	$pid=intval($_GET['pid']);
-	$key=daddslashes($_GET['key']);
+	$key=(string)($_GET['key'] ?? '');
 	$limit=isset($_GET['limit'])?intval($_GET['limit']):10;
 	$offset=isset($_GET['offset'])?intval($_GET['offset']):0;
+	if($limit<1)$limit=10;
 	if($limit>50)$limit=50;
-	$userrow=$DB->getRow("SELECT * FROM pre_user WHERE uid='{$pid}' limit 1");
+	if($offset<0)$offset=0;
+	$userrow=$DB->getRow("SELECT * FROM pre_user WHERE uid=:uid limit 1", [':uid'=>$pid]);
 	if(!$userrow) exit(json_encode(['code'=>-3, 'msg'=>'商户ID不存在']));
-	if($key!==$userrow['key']) exit(json_encode(['code'=>-3, 'msg'=>'商户密钥错误']));
+	if(!hash_equals((string)$userrow['key'], $key)) exit(json_encode(['code'=>-3, 'msg'=>'商户密钥错误']));
 	if($userrow['keytype'] == 1) exit(json_encode(['code'=>-3, 'msg'=>'该商户只能使用RSA签名类型']));
 
 	$rs=$DB->query("SELECT * FROM pre_settle WHERE uid='{$pid}' order by id desc limit {$offset},{$limit}");
@@ -54,23 +56,23 @@ elseif($act=='settle')
 elseif($act=='order')
 {
 	if(isset($_GET['sign']) && isset($_GET['trade_no'])){
-		$trade_no=daddslashes($_GET['trade_no']);
-		if(empty($_GET['sign']) || md5(SYS_KEY.$trade_no.SYS_KEY) !== $_GET['sign']) exit(json_encode(['code'=>-3, 'msg'=>'verify sign failed']));
-		$row=$DB->getRow("SELECT * FROM pre_order WHERE trade_no='{$trade_no}' limit 1");
+		$trade_no=trim((string)$_GET['trade_no']);
+		if(empty($_GET['sign']) || !is_string($_GET['sign']) || !hash_equals(md5(SYS_KEY.$trade_no.SYS_KEY), $_GET['sign'])) exit(json_encode(['code'=>-3, 'msg'=>'verify sign failed']));
+		$row=$DB->getRow("SELECT * FROM pre_order WHERE trade_no=:trade_no limit 1", [':trade_no'=>$trade_no]);
 	}else{
 		$pid=intval($_GET['pid']);
-		$key=daddslashes($_GET['key']);
-		$userrow=$DB->getRow("SELECT * FROM pre_user WHERE uid='{$pid}' limit 1");
+		$key=(string)($_GET['key'] ?? '');
+		$userrow=$DB->getRow("SELECT * FROM pre_user WHERE uid=:uid limit 1", [':uid'=>$pid]);
 		if(!$userrow) exit(json_encode(['code'=>-3, 'msg'=>'商户ID不存在']));
-		if($key!==$userrow['key']) exit(json_encode(['code'=>-3, 'msg'=>'商户密钥错误']));
+		if(!hash_equals((string)$userrow['key'], $key)) exit(json_encode(['code'=>-3, 'msg'=>'商户密钥错误']));
 		if($userrow['keytype'] == 1) exit(json_encode(['code'=>-3, 'msg'=>'该商户只能使用RSA签名类型']));
 
 		if(!empty($_GET['trade_no'])){
-			$trade_no=daddslashes($_GET['trade_no']);
-			$row=$DB->getRow("SELECT * FROM pre_order WHERE uid='{$pid}' and trade_no='{$trade_no}' limit 1");
+			$trade_no=trim((string)$_GET['trade_no']);
+			$row=$DB->getRow("SELECT * FROM pre_order WHERE uid=:uid and trade_no=:trade_no limit 1", [':uid'=>$pid, ':trade_no'=>$trade_no]);
 		}elseif(!empty($_GET['out_trade_no'])){
-			$out_trade_no=daddslashes($_GET['out_trade_no']);
-			$row=$DB->getRow("SELECT * FROM pre_order WHERE uid='{$pid}' and out_trade_no='{$out_trade_no}' limit 1");
+			$out_trade_no=trim((string)$_GET['out_trade_no']);
+			$row=$DB->getRow("SELECT * FROM pre_order WHERE uid=:uid and out_trade_no=:out_trade_no limit 1", [':uid'=>$pid, ':out_trade_no'=>$out_trade_no]);
 		}else{
 			exit(json_encode(['code'=>-4, 'msg'=>'订单号不能为空']));
 		}
@@ -86,14 +88,16 @@ elseif($act=='order')
 elseif($act=='orders')
 {
 	$pid=intval($_GET['pid']);
-	$key=daddslashes($_GET['key']);
+	$key=(string)($_GET['key'] ?? '');
 	$limit=isset($_GET['limit'])?intval($_GET['limit']):10;
 	$offset=isset($_GET['offset'])?intval($_GET['offset']):0;
 	$status=isset($_GET['status'])?intval($_GET['status']):null;
+	if($limit<1)$limit=10;
 	if($limit>50)$limit=50;
-	$userrow=$DB->getRow("SELECT * FROM pre_user WHERE uid='{$pid}' limit 1");
+	if($offset<0)$offset=0;
+	$userrow=$DB->getRow("SELECT * FROM pre_user WHERE uid=:uid limit 1", [':uid'=>$pid]);
 	if(!$userrow) exit(json_encode(['code'=>-3, 'msg'=>'商户ID不存在']));
-	if($key!==$userrow['key']) exit(json_encode(['code'=>-3, 'msg'=>'商户密钥错误']));
+	if(!hash_equals((string)$userrow['key'], $key)) exit(json_encode(['code'=>-3, 'msg'=>'商户密钥错误']));
 	if($userrow['keytype'] == 1) exit(json_encode(['code'=>-3, 'msg'=>'该商户只能使用RSA签名类型']));
 
 	$sql = " uid='{$pid}'";
@@ -117,10 +121,10 @@ elseif($act=='refund')
 {
 	if(!$conf['user_refund']) exit(json_encode(['code'=>-4, 'msg'=>'未开启商户后台自助退款']));
 	$pid=intval($_POST['pid']);
-	$key=daddslashes($_POST['key']);
-	$userrow=$DB->getRow("SELECT * FROM pre_user WHERE uid='{$pid}' limit 1");
+	$key=(string)($_POST['key'] ?? '');
+	$userrow=$DB->getRow("SELECT * FROM pre_user WHERE uid=:uid limit 1", [':uid'=>$pid]);
 	if(!$userrow) exit(json_encode(['code'=>-3, 'msg'=>'商户ID不存在']));
-	if($key!==$userrow['key']) exit(json_encode(['code'=>-3, 'msg'=>'商户密钥错误']));
+	if(!hash_equals((string)$userrow['key'], $key)) exit(json_encode(['code'=>-3, 'msg'=>'商户密钥错误']));
 	if($userrow['keytype'] == 1) exit(json_encode(['code'=>-3, 'msg'=>'该商户只能使用RSA签名类型']));
 	if($userrow['refund'] == 0) exit(json_encode(['code'=>-2, 'msg'=>'商户未开启订单退款API接口']));
 
@@ -149,7 +153,7 @@ elseif($act=='refundapi')
 	$money = trim($_POST['money']);
 	$trade_no=daddslashes($_POST['trade_no']);
 	if(!is_numeric($money) || !preg_match('/^[0-9.]+$/', $money))exit(json_encode(['code'=>-1, 'msg'=>'金额输入错误']));
-	if(!isset($_POST['key']) || $_POST['key']!==md5($trade_no.SYS_KEY.$trade_no))exit(json_encode(['code'=>-1, 'msg'=>'密钥错误']));
+	if(!isset($_POST['key']) || !is_string($_POST['key']) || !hash_equals(md5($trade_no.SYS_KEY.$trade_no), $_POST['key']))exit(json_encode(['code'=>-1, 'msg'=>'密钥错误']));
 
 	$refund_no = date("YmdHis").rand(11111,99999);
 	$result = \lib\Order::refund($refund_no, $trade_no, $money, 1);

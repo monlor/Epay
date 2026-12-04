@@ -114,17 +114,26 @@ class bepusdt_plugin
         header('Content-Type: plain/text; charset=utf-8');
 
         $data = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($data) || empty($channel['appkey'])) {
+            exit('fail - invalid request');
+        }
         $sign = $data['signature'] ?? '';
-        if ($sign != self::_toSign($data, $channel['appkey'])) {
+        $expected = self::_toSign($data, (string)$channel['appkey']);
+        if (!is_string($sign) || $sign === '' || !hash_equals($expected, $sign)) {
             // 签名验证失败
 
             exit('fail - sign error');
         }
 
-        $out_trade_no = $data['order_id'];    // 商户订单号
-        $trade_no     = $data['trade_id'];    // BEpusdt 交易ID
-        $buyer        = mb_substr($data['buyer'], -28);
-        if ($data['status'] === 2 && $out_trade_no == TRADE_NO) {
+        $out_trade_no = (string)($data['order_id'] ?? '');    // 商户订单号
+        $trade_no     = (string)($data['trade_id'] ?? '');    // BEpusdt 交易ID
+        $buyer        = mb_substr((string)($data['buyer'] ?? ''), -28);
+        $amount       = $data['amount'] ?? null;
+        if (($data['status'] ?? null) === 2
+            && $out_trade_no === TRADE_NO
+            && is_numeric($amount)
+            && round((float)$amount, 2) == round((float)$order['realmoney'], 2)
+        ) {
             processNotify($order, $trade_no, $buyer);
 
             exit('ok');

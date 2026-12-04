@@ -77,14 +77,17 @@ function alipaycode_scan($channel){
 		$matched = 0;
 		foreach($details as $item){
 			if(!isset($item['trans_memo']) || !isset($item['trans_amount'])) continue;
+			if(isset($item['direction']) && $item['direction'] !== '收入') continue;
+			if(floatval($item['trans_amount']) <= 0) continue;
 			$trade_no = str_replace('请勿添加备注-', '', $item['trans_memo']);
 			$money = $item['trans_amount'];
 			$orders = array_filter($list, function($v) use($trade_no, $money){
-				return $v['trade_no'] == $trade_no && $v['realmoney'] == $money;
+				return $v['trade_no'] === $trade_no && round(floatval($v['realmoney']), 2) == round(floatval($money), 2);
 			});
 			if(empty($orders)) continue;
 			$order = $DB->getRow("SELECT A.*,B.name typename,B.showname typeshowname FROM pre_order A left join pre_type B on A.type=B.id WHERE trade_no=:trade_no limit 1", [':trade_no'=>$trade_no]);
 			if(!$order || $order['status'] != 0) continue;
+			if(!empty($item['trans_dt']) && !empty($order['addtime']) && strtotime($item['trans_dt']) < strtotime($order['addtime']) - 5) continue;
 			$order['plugin'] = $channel['plugin'];
 			$buyer = empty($order['buyer']) ? ($item['other_account'] ?? null) : null;
 			processNotify($order, $item['alipay_order_no'], $buyer);

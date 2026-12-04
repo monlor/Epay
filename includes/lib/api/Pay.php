@@ -58,6 +58,7 @@ class Pay
         if(!preg_match('/^[a-zA-Z0-9.\_\-|]+$/',$out_trade_no))sysmsg('订单号(out_trade_no)格式不正确');
         if($money<=0 || !is_numeric($money) || !preg_match('/^[0-9.]+$/', $money))sysmsg('金额不合法');
         if(!is_url($notify_url))sysmsg('通知地址(notify_url)格式不正确');
+        if(!is_url($return_url))sysmsg('回调地址(return_url)格式不正确');
         if(!empty($cert_no) && !is_idcard($cert_no)) sysmsg('身份证号码格式不正确');
         if(!empty($min_age) && (!is_numeric($min_age) || $min_age < 0)) sysmsg('最低年龄格式不正确');
         $cert_info = null;
@@ -119,7 +120,7 @@ class Pay
                 sysmsg('当前商户今日收款已达到限额，无法发起支付');
             }
         }
-        if($conf['pay_iplimit'] > 0 && (empty($conf['pay_iplimit_white']) || strpos($conf['pay_iplimit_white'], $clientip)===false)){
+        if($conf['pay_iplimit'] > 0 && (empty($conf['pay_iplimit_white']) || !in_array($clientip, preg_split('/[\s,|]+/', trim($conf['pay_iplimit_white']), -1, PREG_SPLIT_NO_EMPTY), true))){
             $ipcount = $DB->getColumn("select count(*) from pre_order where `ip`=:ip and `date`='".date('Y-m-d')."' and status>0", ['ip'=>$clientip]);
             if($ipcount >= $conf['pay_iplimit']){
                 sysmsg('你今天已无法再发起支付，请明天再试');
@@ -320,6 +321,7 @@ class Pay
         if($money<=0 || !is_numeric($money) || !preg_match('/^[0-9.]+$/', $money))echojsonmsg('金额不合法');
         if(!filter_var($clientip, FILTER_VALIDATE_IP))echojsonmsg('用户IP地址不合法');
         if(!is_url($notify_url))echojsonmsg('通知地址(notify_url)格式不正确');
+        if(!empty($return_url) && !is_url($return_url))echojsonmsg('回调地址(return_url)格式不正确');
         if($method == 'jsapi' && empty($sub_openid))echojsonmsg('jsapi支付时参数(sub_openid)不能为空');
         //if($method == 'jsapi' && $type=='wxpay' && empty($sub_appid))echojsonmsg('jsapi支付时参数(sub_appid)不能为空');
         if($method == 'scan' && empty($auth_code))echojsonmsg('付款码支付时授权码(auth_code)不能为空');
@@ -388,7 +390,7 @@ class Pay
                 echojsonmsg('当前商户今日收款已达到限额，无法发起支付');
             }
         }
-        if($conf['pay_iplimit'] > 0 && (empty($conf['pay_iplimit_white']) || strpos($conf['pay_iplimit_white'], $clientip)===false)){
+        if($conf['pay_iplimit'] > 0 && (empty($conf['pay_iplimit_white']) || !in_array($clientip, preg_split('/[\s,|]+/', trim($conf['pay_iplimit_white']), -1, PREG_SPLIT_NO_EMPTY), true))){
             $ipcount = $DB->getColumn("select count(*) from pre_order where `ip`=:ip and `date`='".date('Y-m-d')."' and status>0", ['ip'=>$clientip]);
             if($ipcount >= $conf['pay_iplimit']){
                 echojsonmsg('你今天已无法再发起支付，请明天再试');
@@ -561,6 +563,7 @@ class Pay
 
         $pid=intval($queryArr['pid']);
         if(!$conf['user_refund']) throw new Exception('管理员未开启商户后台自助退款');
+        if($userrow['refund'] == 0) throw new Exception('商户未开启订单退款API接口');
 
         $money = trim($queryArr['money']);
 	    if(!empty($money) && (!is_numeric($money) || !preg_match('/^[0-9.]+$/', $money)))throw new Exception('金额输入错误');

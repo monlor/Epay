@@ -25,7 +25,7 @@ class AlimpayService
 
 	public static function parseExt($raw){
 		if(empty($raw)) return null;
-		$data = is_array($raw) ? $raw : @unserialize($raw);
+		$data = is_array($raw) ? $raw : @unserialize($raw, ['allowed_classes' => false]);
 		if(!is_array($data) || empty($data['mode']) || empty($data['payable'])) return null;
 		return $data;
 	}

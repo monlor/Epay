@@ -29,11 +29,13 @@ class Merchant
         $limit=isset($queryArr['limit'])?intval($queryArr['limit']):10;
         $offset=isset($queryArr['offset'])?intval($queryArr['offset']):0;
         $status=isset($queryArr['status'])?intval($queryArr['status']):null;
+        if($limit<1)$limit=10;
         if($limit>50)$limit=50;
+        if($offset<0)$offset=0;
 
         $sql = " uid='{$pid}'";
         if(isset($queryArr['status'])){
-            $status = intval($_GET['status']);
+            $status = intval($queryArr['status']);
             $sql .= " AND A.status='{$status}'";
         }
 

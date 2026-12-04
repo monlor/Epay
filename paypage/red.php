@@ -7,7 +7,7 @@ $biz_no = trim($_GET['n']);
 $time = trim($_GET['t']);
 $sign = trim($_GET['s']);
 if(empty($biz_no) || empty($time) || empty($sign)) showerror('参数错误');
-if(md5(SYS_KEY.$biz_no.$time.SYS_KEY) != $sign) showerror('签名错误');
+if(!hash_equals(md5(SYS_KEY.$biz_no.$time.SYS_KEY), $sign)) showerror('签名错误');
 if($time < time() - 86400) showerror('红包已过期，请重新获取二维码');
 
 $trans = $DB->find('transfer', '*', ['biz_no' => $biz_no]);
@@ -62,5 +62,6 @@ if($trans['type'] == 'alipay'){
     showerror('不支持的红包类型');
 }
 
+$_SESSION['red_openid'][$biz_no] = $openid;
 include ROOT.'paypage/red_confirm.php';
 exit;

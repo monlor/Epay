@@ -26,11 +26,11 @@ class EpayCore
 	public function pagePay($param_tmp, $button='正在跳转'){
 		$param = $this->buildRequestParam($param_tmp);
 
-		$html = '<form id="dopay" action="'.$this->submit_url.'" method="post">';
+		$html = '<form id="dopay" action="'.htmlspecialchars($this->submit_url, ENT_QUOTES, 'UTF-8').'" method="post">';
 		foreach ($param as $k=>$v) {
-			$html.= '<input type="hidden" name="'.$k.'" value="'.$v.'"/>';
+			$html.= '<input type="hidden" name="'.htmlspecialchars((string)$k, ENT_QUOTES, 'UTF-8').'" value="'.htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8').'"/>';
 		}
-		$html .= '<input type="submit" value="'.$button.'"></form><script>document.getElementById("dopay").submit();</script>';
+		$html .= '<input type="submit" value="'.htmlspecialchars((string)$button, ENT_QUOTES, 'UTF-8').'"></form><script>document.getElementById("dopay").submit();</script>';
 
 		return $html;
 	}
@@ -52,32 +52,20 @@ class EpayCore
 
 	// 异步回调验证
 	public function verifyNotify(){
-		if(empty($_GET)) return false;
+		if(empty($_GET) || !isset($_GET['sign']) || !is_string($_GET['sign'])) return false;
 
 		$sign = $this->getSign($_GET);
 
-		if($sign === $_GET['sign']){
-			$signResult = true;
-		}else{
-			$signResult = false;
-		}
-
-		return $signResult;
+		return hash_equals($sign, $_GET['sign']);
 	}
 
 	// 同步回调验证
 	public function verifyReturn(){
-		if(empty($_GET)) return false;
+		if(empty($_GET) || !isset($_GET['sign']) || !is_string($_GET['sign'])) return false;
 
 		$sign = $this->getSign($_GET);
 
-		if($sign === $_GET['sign']){
-			$signResult = true;
-		}else{
-			$signResult = false;
-		}
-
-		return $signResult;
+		return hash_equals($sign, $_GET['sign']);
 	}
 
 	// 查询订单支付状态

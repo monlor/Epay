@@ -141,7 +141,9 @@ class paypal_plugin
 			$out_trade_no = $captures['invoice_id'];
 			$buyer = $result['payer']['email_address'];
 
-			if($out_trade_no == TRADE_NO){
+			$rate = !empty($channel['currency_rate']) ? floatval($channel['currency_rate']) : 1;
+			$expectedAmount = round(floatval($order['realmoney']) * $rate, 2);
+			if($out_trade_no == TRADE_NO && is_numeric($amount) && round(floatval($amount), 2) == $expectedAmount){
 				processReturn($order, $trade_no, $buyer);
 			}else{
 				return ['type'=>'error','msg'=>'订单信息校验失败'];
@@ -157,29 +159,39 @@ class paypal_plugin
 
 	static public function webhook(){
 		global $channel, $order;
+		@header('Content-Type: text/plain; charset=utf-8');
 		$json = file_get_contents('php://input');
 		$arr = json_decode($json, true);
 		if(!$arr || empty($arr['event_type'])){
             exit('事件类型为空');
         }
 		if(!in_array($arr['event_type'], ['PAYMENT.CAPTURE.COMPLETED'])){
-            exit('其他事件('.$arr['event_type'].':'.$arr['summary'].')');
+            exit('其他事件');
         }
 		if(empty($channel['appsecret'])){
 			exit('未配置webhookid');
 		}
 
 		$crc32 = crc32($json);
-        if (empty($_SERVER['HTTP_PAYPAL_TRANSMISSION_ID']) || empty($_SERVER['HTTP_PAYPAL_TRANSMISSION_TIME']) || empty($crc32)) {
+        if (empty($_SERVER['HTTP_PAYPAL_TRANSMISSION_ID']) || empty($_SERVER['HTTP_PAYPAL_TRANSMISSION_TIME']) || empty($_SERVER['HTTP_PAYPAL_CERT_URL']) || empty($_SERVER['HTTP_PAYPAL_TRANSMISSION_SIG']) || empty($crc32)) {
 			exit('签名数据为空');
         }
+		$certUrl = $_SERVER['HTTP_PAYPAL_CERT_URL'];
+		$parsedCertUrl = parse_url($certUrl);
+		$certHost = strtolower($parsedCertUrl['host'] ?? '');
+		if (!$parsedCertUrl || ($parsedCertUrl['scheme'] ?? '') !== 'https' || isset($parsedCertUrl['port']) || isset($parsedCertUrl['user']) || !in_array($certHost, ['api.paypal.com', 'api.sandbox.paypal.com'], true)) {
+			exit('非法证书地址');
+		}
         $sign_string = $_SERVER['HTTP_PAYPAL_TRANSMISSION_ID'].'|'.$_SERVER['HTTP_PAYPAL_TRANSMISSION_TIME'].'|'.$channel['appsecret'].'|'.$crc32;
 
         // 通过PAYPAL-CERT-URL头信息去拿公钥
-        $public_key = openssl_pkey_get_public(get_curl($_SERVER['HTTP_PAYPAL_CERT_URL']));
+        $public_key = openssl_pkey_get_public(get_curl($certUrl));
+        if (!$public_key) {
+			exit('公钥加载失败');
+        }
         $details = openssl_pkey_get_details($public_key);
         $verify = openssl_verify($sign_string, base64_decode($_SERVER['HTTP_PAYPAL_TRANSMISSION_SIG']), $details['key'], 'SHA256');
-        if($verify != 1)
+        if($verify !== 1)
         {
 			exit('签名验证失败');
         }

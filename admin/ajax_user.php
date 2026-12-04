@@ -19,7 +19,11 @@ case 'userList':
 	$sql=" 1=1";
 	if(isset($_POST['dstatus']) && !empty($_POST['dstatus'])) {
 		$dstatus = explode('_',$_POST['dstatus']);
-		$sql.=" AND `{$dstatus[0]}`='{$dstatus[1]}'";
+		$allowedStatusCols = ['status','pay','settle','cert','refund','transfer','keylogin'];
+		if(count($dstatus) === 2 && in_array($dstatus[0], $allowedStatusCols, true)){
+			$statusVal = intval($dstatus[1]);
+			$sql.=" AND `{$dstatus[0]}`='{$statusVal}'";
+		}
 	}
 	if(isset($_POST['gid']) && $_POST['gid']!=='') {
 		$gid = intval($_POST['gid']);
@@ -30,7 +34,12 @@ case 'userList':
 		$sql.=" AND `upid`='$upid'";
 	}
 	if(isset($_POST['value']) && !empty($_POST['value'])) {
-		$sql.=" AND `{$_POST['column']}`='{$_POST['value']}'";
+		$allowedUserCols = ['uid','key','account','username','url','qq','phone','email','certno','certname','certcorpno','certcorpname','remark'];
+		$col = $_POST['column'] ?? '';
+		if(in_array($col, $allowedUserCols, true)){
+			$val = daddslashes($_POST['value']);
+			$sql.=" AND `{$col}`='{$val}'";
+		}
 	}
 	if(isset($_POST['order_days']) && !empty($_POST['order_days'])) {
 		$order_days = intval($_POST['order_days']);
@@ -38,10 +47,13 @@ case 'userList':
 	}
 	$order = "uid desc";
 	if(isset($_POST['order']) && !empty($_POST['order'])) {
-		$order=str_replace('_', ' ', $_POST['order']);
+		$allowedOrders = ['uid_desc'=>'uid desc','uid_asc'=>'uid asc','money_desc'=>'money desc','money_asc'=>'money asc','deposit_desc'=>'deposit desc','deposit_asc'=>'deposit asc'];
+		if(isset($allowedOrders[$_POST['order']])){
+			$order = $allowedOrders[$_POST['order']];
+		}
 	}
-	$offset = intval($_POST['offset']);
-	$limit = intval($_POST['limit']);
+	$offset = max(0, intval($_POST['offset']));
+	$limit = max(1, intval($_POST['limit']));
 	$total = $DB->getColumn("SELECT count(*) from pre_user WHERE{$sql}");
 	$list = $DB->getAll("SELECT * FROM pre_user WHERE{$sql} order by {$order} limit $offset,$limit");
 	$list2 = [];
@@ -76,10 +88,15 @@ case 'recordList':
 		}
 	}
 	if(isset($_POST['value']) && !empty($_POST['value'])) {
-		$sql.=" AND `{$_POST['column']}`='{$_POST['value']}'";
+		$allowedRecCols = ['type','money','trade_no','uid'];
+		$col = $_POST['column'] ?? '';
+		if(in_array($col, $allowedRecCols, true)){
+			$val = daddslashes($_POST['value']);
+			$sql.=" AND `{$col}`='{$val}'";
+		}
 	}
-	$offset = intval($_POST['offset']);
-	$limit = intval($_POST['limit']);
+	$offset = max(0, intval($_POST['offset']));
+	$limit = max(1, intval($_POST['limit']));
 	$total = $DB->getColumn("SELECT count(*) from pre_record WHERE{$sql}");
 	$list = $DB->getAll("SELECT * FROM pre_record WHERE{$sql} order by id desc limit $offset,$limit");
 
@@ -103,7 +120,12 @@ case 'record_stats':
 		}
 	}
 	if(isset($_POST['value']) && !empty($_POST['value'])) {
-		$sql.=" AND `{$_POST['column']}`='{$_POST['value']}'";
+		$allowedRecCols = ['type','money','trade_no','uid'];
+		$col = $_POST['column'] ?? '';
+		if(in_array($col, $allowedRecCols, true)){
+			$val = daddslashes($_POST['value']);
+			$sql.=" AND `{$col}`='{$val}'";
+		}
 	}
 	$result = $DB->getRow("SELECT 
         SUM(CASE WHEN action = 1 THEN money ELSE 0 END) AS incMoney,
@@ -288,10 +310,15 @@ break;
 case 'logList':
 	$sql=" 1=1";
 	if(isset($_POST['value']) && $_POST['value']!=='') {
-		$sql.=" AND `{$_POST['column']}`='{$_POST['value']}'";
+		$allowedLogCols = ['uid','type','ip','city','data'];
+		$col = $_POST['column'] ?? '';
+		if(in_array($col, $allowedLogCols, true)){
+			$val = daddslashes($_POST['value']);
+			$sql.=" AND `{$col}`='{$val}'";
+		}
 	}
-	$offset = intval($_POST['offset']);
-	$limit = intval($_POST['limit']);
+	$offset = max(0, intval($_POST['offset']));
+	$limit = max(1, intval($_POST['limit']));
 	$total = $DB->getColumn("SELECT count(*) from pre_log WHERE{$sql}");
 	$list = $DB->getAll("SELECT * FROM pre_log WHERE{$sql} order by id desc limit $offset,$limit");
 
@@ -305,7 +332,8 @@ case 'domainList':
 		$sql.=" AND `uid`='$uid'";
 	}
 	if(isset($_POST['kw']) && !empty($_POST['kw'])) {
-		$sql.=" AND `domain`='{$_POST['kw']}'";
+		$kw = daddslashes($_POST['kw']);
+		$sql.=" AND `domain`='{$kw}'";
 	}
 	if(isset($_POST['dstatus']) && $_POST['dstatus']>-1) {
 		$dstatus = intval($_POST['dstatus']);

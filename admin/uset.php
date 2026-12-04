@@ -142,24 +142,24 @@ $group=\lib\Channel::getGroup($row['gid']);
 </div>
 <div class="form-group">
 <label>商品名称自定义:</label><br>
-<input type="text" class="form-control" name="ordername" value="<?php echo $row['ordername']?>" placeholder="默认以系统设置里面的为准">
+<input type="text" class="form-control" name="ordername" value="<?php echo htmlspecialchars((string)$row['ordername'], ENT_QUOTES, 'UTF-8')?>" placeholder="默认以系统设置里面的为准">
 <font color="green">支持变量值：[name]原商品名称，[order]支付订单号，[outorder]商户订单号，[time]时间戳，[qq]当前商户的联系QQ</font>
 </div>
 <div class="form-group">
 <label>商户保证金余额:</label><br>
-<input type="text" class="form-control" name="deposit" value="<?php echo $row['deposit']?>" placeholder="开启商户保证金功能后使用">
+<input type="text" class="form-control" name="deposit" value="<?php echo htmlspecialchars((string)$row['deposit'], ENT_QUOTES, 'UTF-8')?>" placeholder="开启商户保证金功能后使用">
 </div>
 <div class="form-group">
 <label>预留余额:</label><br>
-<input type="text" class="form-control" name="remain_money" value="<?php echo $row['remain_money']?>" placeholder="可设置预留部分商户余额不参与每日自动结算，数字后加%即为百分比">
+<input type="text" class="form-control" name="remain_money" value="<?php echo htmlspecialchars((string)$row['remain_money'], ENT_QUOTES, 'UTF-8')?>" placeholder="可设置预留部分商户余额不参与每日自动结算，数字后加%即为百分比">
 </div>
 <h4><font color="blue">结算信息</font></h4>
 <div class="form-group">
-<label>结算方式:</label><br><select class="form-control" name="settle_id" default="<?php echo $row['settle_id']?>"><?php echo $settle_select?></select>
+<label>结算方式:</label><br><select class="form-control" name="settle_id" default="<?php echo htmlspecialchars((string)$row['settle_id'], ENT_QUOTES, 'UTF-8')?>"><?php echo $settle_select?></select>
 </div>
 <div class="form-group">
 <label>结算账号:</label><br>
-<input type="text" class="form-control" name="account" value="<?php echo $row['account']?>" placeholder="不使用平台代收可留空">
+<input type="text" class="form-control" name="account" value="<?php echo htmlspecialchars((string)$row['account'], ENT_QUOTES, 'UTF-8')?>" placeholder="不使用平台代收可留空">
 </div>
 <div class="form-group">
 <label>结算账号姓名:</label><br>

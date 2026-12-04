@@ -38,9 +38,13 @@ class Plugin {
 
 	static public function loadForPay($s){
 		global $DB,$conf,$order,$channel,$ordername;
-		if(preg_match('/^(.[a-zA-Z0-9]+)\/([0-9]+)\/$/',$s, $matchs)){
+		if(preg_match('/^([a-zA-Z][a-zA-Z0-9]*)\/([0-9]+)\/$/',$s, $matchs)){
 			$func = $matchs[1];
 			$trade_no = $matchs[2];
+			$blockedFuncs = ['_cron','refund','refund_combine','close','close_combine','transfer','transfer_query','transfer_cancel','transfer_proof','balance_query','settle'];
+			if(in_array(strtolower($func), $blockedFuncs, true)){
+				throw new Exception('Access Denied');
+			}
 			
 			$order = $DB->getRow("SELECT A.*,B.name typename,B.showname typeshowname FROM pre_order A left join pre_type B on A.type=B.id WHERE trade_no=:trade_no limit 1", [':trade_no'=>$trade_no]);
 			$userrow = $DB->find('user', 'gid,ordername,channelinfo', ['uid'=>$order['uid']]);
@@ -88,7 +92,7 @@ class Plugin {
 						exit;
 					}
 				}
-				exit('<script>location.href="'.$order['payurl'].'";</script>');
+				exit('<script>location.href='.json_encode((string)$order['payurl'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP).';</script>');
 			}
 
 			if($order && $func=='getpayurl'){
@@ -132,7 +136,7 @@ class Plugin {
 
 	static public function loadForSubmit($plugin, $trade_no, $ismapi=false){
 		global $DB,$conf,$order,$channel,$ordername,$userrow;
-		if(preg_match('/^(.[a-zA-Z0-9]+)$/',$plugin) && preg_match('/^(.[0-9]+)$/',$trade_no)){
+		if(preg_match('/^[a-zA-Z][a-zA-Z0-9]*$/',$plugin) && preg_match('/^[0-9]+$/',$trade_no)){
 			$func = 'submit';
 			if($ismapi) $func = 'mapi';
 			

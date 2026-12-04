@@ -2,8 +2,9 @@
 $nosession=true;
 include("../includes/common.php");
 if(isset($_GET['code']) && isset($_GET['state'])){
-    if(str_starts_with($_GET['state'], '/')){
-        $redirect = $siteurl . substr($_GET['state'], 1) . '?code='.$_GET['code'];
+    $state = (string)$_GET['state'];
+    if(preg_match('/^\/[a-zA-Z0-9\/._-]+$/', $state) && strpos($state, '..') === false && strpos($state, '//') === false){
+        $redirect = $siteurl . ltrim($state, '/') . '?code='.rawurlencode((string)$_GET['code']);
     }else{
         $redirect = $siteurl;
     }

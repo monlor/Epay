@@ -208,50 +208,58 @@ class stripe_plugin
 		}
 
 		if(isset($data['data']['object']['client_reference_id'])){
-			$out_trade_no = daddslashes($data['data']['object']['client_reference_id']);
+			$out_trade_no = trim((string)$data['data']['object']['client_reference_id']);
 		}elseif(isset($data['data']['object']['metadata']['order_id'])){
-			$out_trade_no = daddslashes($data['data']['object']['metadata']['order_id']);
+			$out_trade_no = trim((string)$data['data']['object']['metadata']['order_id']);
 		}else{
 			http_response_code(400);
 			return ['type'=>'html','data'=>'no order_id'];
 		}
-		$order = $DB->getRow("SELECT * FROM pre_order WHERE trade_no='$out_trade_no' limit 1");
+		$order = $DB->getRow("SELECT * FROM pre_order WHERE trade_no=:trade_no limit 1", [':trade_no'=>$out_trade_no]);
 		if(!$order){
 			http_response_code(400);
 			return ['type'=>'html','data'=>'no order'];
 		}
 
 		$channel = \lib\Channel::get($order['channel']);
-		if(!$channel){
+		if(!$channel || $channel['plugin'] !== 'stripe' || trim((string)$channel['appkey']) === ''){
 			http_response_code(400);
 			return ['type'=>'html','data'=>'no channel'];
 		}
 
-		$endpoint_secret = $channel['appkey'];
-		$sig_header = $_SERVER['HTTP_STRIPE_SIGNATURE'];
+		$endpoint_secret = (string)$channel['appkey'];
+		$sig_header = (string)($_SERVER['HTTP_STRIPE_SIGNATURE'] ?? '');
 		$event = null;
 
 		try {
 			$event = \Stripe\Webhook::constructEvent($payload, $sig_header, $endpoint_secret);
 		} catch(Exception $e) {
 			http_response_code(400);
-			return ['type'=>'html','data'=>$e->getMessage()];
+			return ['type'=>'html','data'=>'invalid signature'];
 		}
+
+		$rate = !empty($channel['currency_rate']) ? floatval($channel['currency_rate']) : 1;
+		$expectedAmount = intval(round(floatval($order['realmoney']) * $rate * 100));
 
 		switch($event['type']){
 			case 'checkout.session.completed':
 				$session = $event['data']['object'];
-				if ($session['payment_status'] == 'paid') {
+				if (($session['payment_status'] ?? '') === 'paid' && isset($session['amount_total']) && intval($session['amount_total']) === $expectedAmount) {
 					processNotify($order, $session['payment_intent']);
 				}
 				break;
 			case 'checkout.session.async_payment_succeeded':
 				$session = $event['data']['object'];
-				processNotify($order, $session['payment_intent']);
+				if (isset($session['amount_total']) && intval($session['amount_total']) === $expectedAmount) {
+					processNotify($order, $session['payment_intent']);
+				}
 				break;
 			case 'payment_intent.succeeded':
 				$session = $event['data']['object'];
-				processNotify($order, $session['id']);
+				$paidAmount = isset($session['amount_received']) ? intval($session['amount_received']) : intval($session['amount'] ?? -1);
+				if ($paidAmount === $expectedAmount) {
+					processNotify($order, $session['id']);
+				}
 				break;
 		}
 		return ['type'=>'html','data'=>'success'];

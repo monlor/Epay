@@ -154,8 +154,8 @@ body{
 <script src="<?php echo $cdnpublic ?>layer/3.1.1/layer.js"></script>
 <script src="<?php echo $cdnpublic ?>jquery.qrcode/1.0/jquery.qrcode.min.js"></script>
 <script>
-var code_url = <?php echo json_encode((string)$code_url, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?>;
-var open_url = <?php echo json_encode((string)$open_url, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?>;
+var code_url = <?php echo json_encode((string)$code_url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?>;
+var open_url = <?php echo json_encode((string)$open_url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?>;
 var code_type = <?php echo $is_image ? 1 : 0; ?>;
 var status_url = <?php echo json_encode('/pay/status/'.$order['trade_no'].'/'); ?>;
 var url_scheme = open_url ? open_url : (code_type == 0 ? ('alipays://platformapi/startapp?appId=20000067&url=' + encodeURIComponent(code_url)) : '');

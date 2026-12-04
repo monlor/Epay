@@ -18,7 +18,7 @@ if(isset($_GET['act']) && $_GET['act']=='login'){
   if(empty($username) || empty($password)){
     exit(json_encode(['code'=>-1,'msg'=>'用户名或密码不能为空']));
   }
-  if($verifycode==1 && (!$code || strtolower($code) != $_SESSION['vc_code'])){
+  if($verifycode==1 && (!$code || empty($_SESSION['vc_code']) || !hash_equals(strtolower((string)$_SESSION['vc_code']), strtolower($code)))){
     exit(json_encode(['code'=>-1,'msg'=>'验证码错误']));
   }
   $errcount = $DB->getColumn("SELECT count(*) FROM `pre_log` WHERE `ip`=:ip AND `date`>DATE_SUB(NOW(),INTERVAL 1 DAY) AND `uid`=0 AND `type`='登录失败'", [':ip'=>$clientip]);
@@ -34,11 +34,13 @@ if(isset($_GET['act']) && $_GET['act']=='login'){
     }
     $password = $plain;
   }
-  if($username == $conf['admin_user'] && $password == $conf['admin_pwd']){
+  if(hash_equals((string)$conf['admin_user'], $username) && hash_equals((string)$conf['admin_pwd'], $password)){
     if ($conf['totp_open'] == 1 && !empty($conf['totp_secret'])) {
       if (file_exists($login_limit_file)) {
           unlink($login_limit_file);
       }
+      $_SESSION['admin_totp_pending'] = time();
+      unset($_SESSION['vc_code']);
       exit(json_encode(['code'=>-1, 'msg'=>'需要验证动态口令', 'vcode' => 2]));
     }
     $DB->insert('log', ['uid'=>0, 'type'=>'登录后台', 'date'=>'NOW()', 'ip'=>$clientip]);
@@ -48,7 +50,7 @@ if(isset($_GET['act']) && $_GET['act']=='login'){
 		$session=md5($username.$password.$password_hash);
 		$expiretime=time() + 2592000;
 		$token=authcode("{$username}\t{$session}\t{$expiretime}", 'ENCODE', SYS_KEY);
-		setcookie("admin_token", $token, $expiretime, null, null, null, true);
+		setcookie("admin_token", $token, ['expires'=>$expiretime, 'path'=>'/', 'secure'=>is_https(), 'httponly'=>true, 'samesite'=>'Lax']);
     unset($_SESSION['vc_code']);
     exit(json_encode(['code'=>0]));
   }else{
@@ -66,6 +68,9 @@ if(isset($_GET['act']) && $_GET['act']=='login'){
   }
 }elseif(isset($_GET['act']) && $_GET['act']=='totp'){
   if(!checkRefererHost())exit('{"code":403}');
+  if(empty($_SESSION['admin_totp_pending']) || (time() - intval($_SESSION['admin_totp_pending'])) > 300){
+    exit(json_encode(['code'=>-1,'msg'=>'请先通过用户名和密码验证']));
+  }
   $code = trim($_POST['code']);
   if (empty($code)) exit(json_encode(['code'=>-1,'msg'=>'请输入动态口令']));
   if ($conf['totp_open'] != 1 || empty($conf['totp_secret'])) {
@@ -74,20 +79,22 @@ if(isset($_GET['act']) && $_GET['act']=='login'){
   try {
     $totp = \lib\TOTP::create($conf['totp_secret']);
     if (!$totp->verify($code)) {
+      $DB->insert('log', ['uid'=>0, 'type'=>'登录失败', 'date'=>'NOW()', 'ip'=>$clientip]);
       exit(json_encode(['code'=>-1,'msg'=>'动态口令错误']));
     }
   } catch (Exception $e) {
     exit(json_encode(['code'=>-1,'msg'=>$e->getMessage()]));
   }
+  unset($_SESSION['admin_totp_pending']);
   $DB->insert('log', ['uid'=>0, 'type'=>'登录后台', 'date'=>'NOW()', 'ip'=>$clientip]);
   $session=md5($conf['admin_user'].$conf['admin_pwd'].$password_hash);
   $expiretime=time() + 2592000;
   $token=authcode("{$conf['admin_user']}\t{$session}\t{$expiretime}", 'ENCODE', SYS_KEY);
-  setcookie("admin_token", $token, $expiretime, null, null, null, true);
+  setcookie("admin_token", $token, ['expires'=>$expiretime, 'path'=>'/', 'secure'=>is_https(), 'httponly'=>true, 'samesite'=>'Lax']);
   exit(json_encode(['code'=>0]));
 }elseif(isset($_GET['logout'])){
 	if(!checkRefererHost())exit();
-	setcookie("admin_token", "", time() - 2592000);
+	setcookie("admin_token", "", ['expires'=>time() - 2592000, 'path'=>'/', 'secure'=>is_https(), 'httponly'=>true, 'samesite'=>'Lax']);
 	exit("<script language='javascript'>window.location.href='./login.php';</script>");
 }elseif($islogin==1){
 	exit("<script language='javascript'>alert('您已登录！');window.location.href='./';</script>");

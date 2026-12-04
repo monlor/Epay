@@ -11,6 +11,6 @@ if(!$userrow)sysmsg('当前用户不存在！');
 $session=md5($uid.$userrow['key'].$password_hash);
 $expiretime=time()+604800;
 $token=authcode("{$uid}\t{$session}\t{$expiretime}", 'ENCODE', SYS_KEY);
-setcookie("user_token", $token, time() + 604800, '/user');
+setcookie("user_token", $token, ['expires'=>time() + 604800, 'path'=>'/', 'secure'=>is_https(), 'httponly'=>true, 'samesite'=>'Lax']);
 
 exit("<script language='javascript'>window.location.href='../user/';</script>");

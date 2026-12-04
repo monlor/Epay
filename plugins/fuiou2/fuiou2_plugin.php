@@ -459,7 +459,11 @@ class fuiou2_plugin
 		if(!$xml) return ['type'=>'html','data'=>'no data'];
 		//file_put_contents('logs.txt', $xml);
 
-		$arr = json_decode(json_encode(simplexml_load_string($xml)), true);
+		if (LIBXML_VERSION < 20900) {
+			libxml_disable_entity_loader(true);
+		}
+		$xmlObj = simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NOCDATA | LIBXML_NONET);
+		$arr = $xmlObj ? json_decode(json_encode($xmlObj), true) : false;
 		if(!$arr) return ['type'=>'html','data'=>'xml err'];
 
 		require(PAY_ROOT."inc/PayService.class.php");
@@ -474,7 +478,7 @@ class fuiou2_plugin
 				$bill_trade_no = $arr['transaction_id'];
 				$money = $arr['order_amt'];
 				$buyer = $arr['user_id'];
-				if($out_trade_no == TRADE_NO){
+				if($out_trade_no == TRADE_NO && intval($money) == intval(round($order['realmoney'] * 100))){
 					processNotify($order, $api_trade_no, $buyer, $bill_trade_no);
 				}
 				return ['type'=>'html','data'=>'1'];

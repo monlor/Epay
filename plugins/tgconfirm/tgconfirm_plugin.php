@@ -330,6 +330,12 @@ class tgconfirm_plugin
 
 	static public function setwebhook()
 	{
+		global $islogin, $conf;
+		$validKey = !empty($conf['cronkey']) && isset($_GET['key']) && is_string($_GET['key']) && hash_equals((string)$conf['cronkey'], $_GET['key']);
+		if (empty($islogin) && !$validKey) {
+			http_response_code(403);
+			return ['type' => 'html', 'data' => 'forbidden'];
+		}
 		self::loadLib();
 		try {
 			self::bindWebhook();
@@ -426,6 +432,9 @@ class tgconfirm_plugin
 						$channel['apptype'] = explode(',', $channel['apptype']);
 					}
 				}
+				if (trim((string)($channel['appmchid'] ?? '')) !== $chat_id) {
+					$reply = ['toast' => '未授权的对话', 'alert' => true, 'text' => '该对话无权操作此通道订单'];
+				} else {
 				$ext = self::decodeExt($row['ext']);
 				if (!isset($ext['tg']) || (string)$ext['tg'] !== (string)$message_id) {
 					$reply = ['toast' => '按钮已失效', 'alert' => true, 'text' => '该确认按钮已失效'];
@@ -447,6 +456,7 @@ class tgconfirm_plugin
 					}
 					$row['status'] = 1;
 					$reply = ['toast' => '已确认入账', 'alert' => false, 'text' => self::orderText($row, $ext, '已确认入账')."\n操作人: ".Telegram::h($who)];
+				}
 				}
 			}
 			if (!$DB->commit()) throw new Exception('订单处理失败');
@@ -720,7 +730,7 @@ class tgconfirm_plugin
 	static private function decodeExt($raw)
 	{
 		if (empty($raw)) return [];
-		$ext = @unserialize($raw);
+		$ext = @unserialize($raw, ['allowed_classes' => false]);
 		return is_array($ext) ? $ext : [];
 	}
 

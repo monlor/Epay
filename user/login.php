@@ -7,7 +7,8 @@ include("../includes/common.php");
 
 if(isset($_GET['logout'])){
 	if(!checkRefererHost())exit();
-	setcookie("user_token", "", time() - 2592000);
+	setcookie("user_token", "", ['expires'=>time() - 2592000, 'path'=>'/', 'secure'=>is_https(), 'httponly'=>true, 'samesite'=>'Lax']);
+	setcookie("user_token", "", ['expires'=>time() - 2592000, 'path'=>'/user', 'secure'=>is_https(), 'httponly'=>true, 'samesite'=>'Lax']);
 	@header('Content-Type: text/html; charset=UTF-8');
 	exit("<script language='javascript'>alert('您已成功注销本次登录！');window.location.href='./login.php';</script>");
 }elseif($islogin2==1){

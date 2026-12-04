@@ -21,7 +21,7 @@ if($out_trade_no){
 		$trade_no = $order['trade_no'];
 		$jump_url = $siteurl.'pay/return/'.$trade_no.'/';
 	}else{
-		$errmsg = '订单号不存在<br/>out_trade_no='.$out_trade_no;
+		$errmsg = '订单号不存在<br/>out_trade_no='.htmlspecialchars((string)$out_trade_no, ENT_QUOTES, 'UTF-8');
 	}
 }else{
 	$errmsg = '订单号不能为空';
@@ -82,11 +82,11 @@ parent.postMessage(postData,'https://payapp.weixin.qq.com');
 var mchData = {action:'onIframeReady', displayStyle:'SHOW_CUSTOM_PAGE'};
 var postData = JSON.stringify(mchData);
 parent.postMessage(postData,'https://payapp.weixin.qq.com');
-mchData = {action:'jumpOut', jumpOutUrl:'<?php echo $jump_url?>'};
+mchData = {action:'jumpOut', jumpOutUrl:<?php echo json_encode((string)$jump_url, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)?>};
 postData = JSON.stringify(mchData);
 parent.postMessage(postData,'https://payapp.weixin.qq.com');
 var JumpOut = function(){
-    mchData = {action:'jumpOut', jumpOutUrl:'<?php echo $jump_url?>'};
+    mchData = {action:'jumpOut', jumpOutUrl:<?php echo json_encode((string)$jump_url, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)?>};
     postData = JSON.stringify(mchData);
     parent.postMessage(postData,'https://payapp.weixin.qq.com');
 }

@@ -329,9 +329,19 @@ case 'edit_info':
 	$keylogin=intval($_POST['keylogin']);
 	$refund=intval($_POST['refund']);
 	$transfer=intval($_POST['transfer']);
-	$remain_money=trim($_POST['remain_money']);
-	$pay_maxmoney=trim($_POST['pay_maxmoney']);
-	$pay_minmoney=trim($_POST['pay_minmoney']);
+	$remain_money=trim((string)($_POST['remain_money'] ?? ''));
+	$pay_maxmoney=trim((string)($_POST['pay_maxmoney'] ?? ''));
+	$pay_minmoney=trim((string)($_POST['pay_minmoney'] ?? ''));
+
+	if($remain_money !== '' && !preg_match('/^\d+(\.\d{1,2})?%?$/', $remain_money)){
+		exit('{"code":-1,"msg":"留存金额格式不正确"}');
+	}
+	if($pay_maxmoney !== '' && (!is_numeric($pay_maxmoney) || floatval($pay_maxmoney) < 0)){
+		exit('{"code":-1,"msg":"单笔最大金额格式不正确"}');
+	}
+	if($pay_minmoney !== '' && (!is_numeric($pay_minmoney) || floatval($pay_minmoney) < 0)){
+		exit('{"code":-1,"msg":"单笔最小金额格式不正确"}');
+	}
 
 	if($qq==null || $url==null){
 		exit('{"code":-1,"msg":"请确保每项都不为空"}');
@@ -769,8 +779,10 @@ case 'order': //订单详情
 break;
 case 'subOrders':
 	$trade_no=trim($_GET['trade_no']);
+	$orderRow = $DB->find('order', 'trade_no,settle', ['trade_no'=>$trade_no, 'uid'=>$uid]);
+	if(!$orderRow) exit('{"code":-1,"msg":"当前订单不存在！"}');
 	$list = \lib\Payment::getSubOrders($trade_no);
-	exit(json_encode(['code'=>0, 'data'=>$list, 'settle'=>$DB->findColumn('order', 'settle', ['trade_no'=>$trade_no])]));
+	exit(json_encode(['code'=>0, 'data'=>$list, 'settle'=>$orderRow['settle']]));
 break;
 case 'notify':
 	$trade_no=$_POST['trade_no'];
@@ -802,7 +814,7 @@ case 'printOrder':
 break;
 case 'settle_result':
 	$id=intval($_GET['id']);
-	$row=$DB->getRow("select result from pre_settle where id='$id' limit 1");
+	$row=$DB->getRow("select result from pre_settle where id=:id and uid=:uid limit 1", [':id'=>$id, ':uid'=>$uid]);
 	if(!$row)
 		exit('{"code":-1,"msg":"当前结算记录不存在！"}');
 	$result = ['code'=>0,'msg'=>$row['result']?$row['result']:'未知'];
@@ -1228,11 +1240,15 @@ case 'transfer_result':
 break;
 case 'transfer_query':
 	$biz_no=trim($_GET['biz_no']);
+	if(!$DB->find('transfer', 'biz_no', ['biz_no'=>$biz_no, 'uid'=>$uid]))
+		exit('{"code":-1,"msg":"当前付款记录不存在！"}');
 	$result = \lib\Transfer::status($biz_no);
 	exit(json_encode($result));
 break;
 case 'transfer_proof':
 	$biz_no=trim($_POST['biz_no']);
+	if(!$DB->find('transfer', 'biz_no', ['biz_no'=>$biz_no, 'uid'=>$uid]))
+		exit('{"code":-1,"msg":"当前付款记录不存在！"}');
 	$result = \lib\Transfer::proof($biz_no);
 	exit(json_encode($result));
 break;

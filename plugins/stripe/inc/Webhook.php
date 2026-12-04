@@ -26,6 +26,9 @@ class Webhook
 
     public static function verifyHeader($payload, $header, $secret, $tolerance = null)
     {
+        if (!is_string($secret) || $secret === '' || !is_string($header) || $header === '') {
+            return false;
+        }
         // Extract timestamp and signatures from header
         $timestamp = self::getTimestamp($header);
         $signatures = self::getSignatures($header, self::EXPECTED_SCHEME);
@@ -39,7 +42,7 @@ class Webhook
         $expectedSignature = self::computeSignature($signedPayload, $secret);
         $signatureFound = false;
         foreach ($signatures as $signature) {
-            if ($expectedSignature === $signature) {
+            if (is_string($signature) && hash_equals($expectedSignature, $signature)) {
                 $signatureFound = true;
                 break;
             }

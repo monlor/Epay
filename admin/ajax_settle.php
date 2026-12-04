@@ -65,8 +65,8 @@ case 'create_batch':
 	exit(json_encode(['code'=>0, 'msg'=>'succ', 'batch'=>$batch, 'count'=>$count, 'allmoney'=>$allmoney]));
 break;
 case 'complete_batch':
-	$batch=trim($_POST['batch']);
-	$DB->exec("UPDATE pre_settle SET status=1 WHERE batch='$batch'");
+	$batch=trim((string)($_POST['batch'] ?? ''));
+	$DB->exec("UPDATE pre_settle SET status=1 WHERE batch=:batch", [':batch'=>$batch]);
 	exit('{"code":0,"msg":"succ"}');
 break;
 case 'setSettleStatus':

@@ -137,11 +137,10 @@ class GeetestLib
 
     //异常流程下（即验证初始化失败，宕机模式），二次验证
     public function fail_validate($challenge, $validate, $seccode) {
-        if(md5($challenge) == $validate){
-            return true;
-        }else{
+        if(!is_string($challenge) || !is_string($validate) || $challenge === '' || $validate === ''){
             return false;
         }
+        return hash_equals(md5($challenge), $validate);
     }
 
     public function gt4_validate($captcha_id, $lot_number, $pass_token, $gen_time, $captcha_output) {

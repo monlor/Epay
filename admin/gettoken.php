@@ -7,7 +7,7 @@ if($islogin==1){}else exit("<script language='javascript'>window.location.href='
   <div class="container" style="padding-top:70px;">
     <div class="col-xs-12 col-sm-10 col-lg-8 center-block" style="float: none;">
 <?php
-$app = isset($_GET['app'])?$_GET['app']:'wechat';
+$app = isset($_GET['app']) && in_array($_GET['app'], ['wechat','applet','alipayuid','apptoken'], true) ? $_GET['app'] : 'wechat';
 ?>
 
 	  <div class="panel panel-primary">

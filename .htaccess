@@ -1,6 +1,9 @@
 Options -Indexes
 RewriteEngine On
 
+# Block direct web access to internal runtime, build, and CLI daemon files
+RewriteRule ^(Dockerfile|start\.sh|supervisord\.conf|apache-vhost\.conf|supervisor/|install/.*\.sql|includes/composer\.(json|lock)|plugins/[^/]+/server\.php) - [F,L]
+
 RewriteRule ^pay/(.*)$ /pay.php?s=$1 [L,QSA]
 RewriteRule ^api/(.*)$ /api.php?s=$1 [L,QSA]
 

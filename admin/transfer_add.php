@@ -76,8 +76,8 @@ if(isset($_GET['account']) && isset($_GET['username'])){
 			<li class="<?php echo $app=='alipay'?'active':null;?>"><a href="?app=alipay">支付宝</a></li><li class="<?php echo $app=='wxpay'?'active':null;?>"><a href="?app=wxpay">微信</a></li><li class="<?php echo $app=='qqpay'?'active':null;?>"><a href="?app=qqpay">QQ钱包</a></li><li class="<?php echo $app=='bank'?'active':null;?>"><a href="?app=bank">银行卡</a></li>
 		</ul>
 		<div class="tab-pane active" id="alipay">
-          <form action="?app=<?php echo $app?>" method="POST" role="form">
-			<input type="hidden" name="type" value="<?php echo $app?>"/>
+          <form action="?app=<?php echo htmlspecialchars((string)$app, ENT_QUOTES, 'UTF-8')?>" method="POST" role="form">
+			<input type="hidden" name="type" value="<?php echo htmlspecialchars((string)$app, ENT_QUOTES, 'UTF-8')?>"/>
 		    <div class="form-group">
 				<div class="input-group"><div class="input-group-addon">通道选择</div>
 				<select name="channel" class="form-control" default="<?php echo $default_channel?>">

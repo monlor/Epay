@@ -39,14 +39,16 @@ if($step==3){
             $errorMsg='请先填写好数据库并保存后再安装！';
         }
     }else{
-        $host=isset($_POST['host'])?$_POST['host']:null;
-        $port=isset($_POST['port'])?$_POST['port']:null;
-        $user=isset($_POST['user'])?$_POST['user']:null;
-        $pwd=isset($_POST['pwd'])?$_POST['pwd']:null;
-        $database=isset($_POST['database'])?$_POST['database']:null;
-        $dbqz=isset($_POST['dbqz'])?$_POST['dbqz']:null;
-        if(empty($host) || empty($port) || empty($user) || empty($pwd) || empty($database) || empty($dbqz)){
+        $host=isset($_POST['host'])?trim((string)$_POST['host']):null;
+        $port=isset($_POST['port'])?intval($_POST['port']):0;
+        $user=isset($_POST['user'])?trim((string)$_POST['user']):null;
+        $pwd=isset($_POST['pwd'])?(string)$_POST['pwd']:null;
+        $database=isset($_POST['database'])?trim((string)$_POST['database']):null;
+        $dbqz=isset($_POST['dbqz'])?trim((string)$_POST['dbqz']):null;
+        if(empty($host) || $port<=0 || $port>65535 || empty($user) || empty($pwd) || empty($database) || empty($dbqz)){
             $errorMsg='请填写完整所有数据库信息！';
+        }elseif(!preg_match('/^[a-zA-Z0-9_]+$/', $dbqz)){
+            $errorMsg='数据表前缀只能包含字母、数字和下划线！';
         }
         $dbconfig=array(
             'host' => $host,
@@ -56,17 +58,7 @@ if($step==3){
             'dbname' => $database,
             'dbqz' => $dbqz
         );
-        $config="<?php
-    /*数据库配置*/
-    \$dbconfig=array(
-        'host' => '{$host}', //数据库服务器
-        'port' => {$port}, //数据库端口
-        'user' => '{$user}', //数据库用户名
-        'pwd' => '{$pwd}', //数据库密码
-        'dbname' => '{$database}', //数据库名
-        'dbqz' => '{$dbqz}' //数据表前缀
-    );
-    ";
+        $config="<?php\n    /*数据库配置*/\n    \$dbconfig=".var_export($dbconfig, true).";\n";
     }
     if(empty($errorMsg)){
         try{

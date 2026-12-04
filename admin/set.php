@@ -1942,7 +1942,13 @@ echo '<div class="panel panel-primary">
 <div class="panel-body">';
 if($_POST['s']==1){
 if(!checkRefererHost())exit;
-if(copy($_FILES['file']['tmp_name'], ROOT.'assets/img/logo.png')){
+if(!isset($_FILES['file']) || $_FILES['file']['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($_FILES['file']['tmp_name'])){
+	echo "上传失败，文件无效";
+}elseif($_FILES['file']['size'] > 5 * 1024 * 1024){
+	echo "上传失败，图片大小不能超过5MB";
+}elseif(!($imgInfo = @getimagesize($_FILES['file']['tmp_name'])) || !in_array($imgInfo['mime'], ['image/png','image/jpeg','image/gif','image/webp'], true)){
+	echo "上传失败，仅支持PNG/JPG/GIF/WEBP格式图片";
+}elseif(move_uploaded_file($_FILES['file']['tmp_name'], ROOT.'assets/img/logo.png')){
 	echo "成功上传文件!<br>（可能需要清空浏览器缓存才能看到效果，按Ctrl+F5即可一键刷新缓存）";
 }else{
 	echo "上传失败，可能没有文件写入权限";

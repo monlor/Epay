@@ -119,7 +119,7 @@ class alipayrp_plugin
 		try{
 			$aop = new \Alipay\AlipayTransferService($alipay_config);
 			$result = $aop->aopExecute('alipay.fund.trans.common.query', $bizContent);
-			print_r($result);
+			return ['type'=>'json','data'=>$result];
 		}catch(Exception $e){
 			return ['type'=>'error','msg'=>'订单查询失败！'.$e->getMessage()];
 		}
@@ -146,8 +146,8 @@ class alipayrp_plugin
 					$order_id = $bizContent['order_id']; //支付宝转账单据号
 					$trans_amount = $bizContent['trans_amount']; //转账金额
 	
-					$order = $DB->getRow("SELECT * FROM pre_order WHERE trade_no='$out_trade_no' limit 1");
-					if($order && $bizContent['status'] == 'SUCCESS'){
+					$order = $DB->getRow("SELECT * FROM pre_order WHERE trade_no=:trade_no limit 1", [':trade_no'=>$out_trade_no]);
+					if($order && $bizContent['status'] == 'SUCCESS' && is_numeric($trans_amount) && round(floatval($trans_amount), 2) == round(floatval($order['realmoney']), 2)){
 						if($order['settle']<=1){
 							usleep(300000);
 							$out_biz_no = date("YmdHis").rand(11111,99999);

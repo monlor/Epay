@@ -1,5 +1,7 @@
 .git
 .github
+.firecrawl
+.preview
 *.md
 IIS.txt
 nginx.txt

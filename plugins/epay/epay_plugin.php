@@ -310,7 +310,7 @@ class epay_plugin
 					return ['type'=>'error','msg'=>'订单信息校验失败'];
 				}
 			}else{
-				return ['type'=>'error','msg'=>'trade_status='.$_GET['trade_status']];
+				return ['type'=>'error','msg'=>'trade_status='.htmlspecialchars((string)($_GET['trade_status'] ?? ''), ENT_QUOTES, 'UTF-8')];
 			}
 		}
 		else {

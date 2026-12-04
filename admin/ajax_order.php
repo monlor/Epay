@@ -56,19 +56,24 @@ case 'orderList':
 		}
 	}
 	if(isset($_POST['value']) && !empty($_POST['value'])) {
-		if($_POST['column']=='name'){
-			$sql.=" AND A.`{$_POST['column']}` like '%{$_POST['value']}%'";
-		}else{
-			if(($_POST['column'] == 'money' || $_POST['column'] == 'realmoney' || $_POST['column'] == 'getmoney') && strpos($_POST['value'],'-')){
+		$allowedCols = ['trade_no','out_trade_no','api_trade_no','bill_trade_no','bill_mch_trade_no','name','money','realmoney','getmoney','domain','ip','buyer','param','uid','channel','subchannel'];
+		$col = $_POST['column'] ?? '';
+		$val = daddslashes($_POST['value']);
+		if(in_array($col, $allowedCols, true)){
+			if($col=='name'){
+				$sql.=" AND A.`{$col}` like '%{$val}%'";
+			}elseif(($col == 'money' || $col == 'realmoney' || $col == 'getmoney') && strpos($_POST['value'],'-')){
 				$money = explode('-', $_POST['value']);
-				$sql.=" AND A.`{$_POST['column']}`>='{$money[0]}' AND A.`{$_POST['column']}`<='{$money[1]}'";
+				$m0 = floatval($money[0]);
+				$m1 = floatval($money[1]);
+				$sql.=" AND A.`{$col}`>='{$m0}' AND A.`{$col}`<='{$m1}'";
 			}else{
-				$sql.=" AND A.`{$_POST['column']}`='{$_POST['value']}'";
+				$sql.=" AND A.`{$col}`='{$val}'";
 			}
 		}
 	}
-	$offset = intval($_POST['offset']);
-	$limit = intval($_POST['limit']);
+	$offset = max(0, intval($_POST['offset']));
+	$limit = max(1, intval($_POST['limit']));
 	$total = $DB->getColumn("SELECT count(*) from pre_order A WHERE{$sql}");
 	$list = $DB->getAll("SELECT A.*,B.plugin,B.name channelname FROM pre_order A LEFT JOIN pre_channel B ON A.channel=B.id WHERE{$sql} order by trade_no desc limit $offset,$limit");
 	$list2 = [];
@@ -112,14 +117,19 @@ case 'statistics':
 		}
 	}
 	if(isset($_POST['value']) && !empty($_POST['value'])) {
-		if($_POST['column']=='name'){
-			$sql.=" AND A.`{$_POST['column']}` like '%{$_POST['value']}%'";
-		}else{
-			if(($_POST['column'] == 'money' || $_POST['column'] == 'realmoney' || $_POST['column'] == 'getmoney') && strpos($_POST['value'],'-')){
+		$allowedCols = ['trade_no','out_trade_no','api_trade_no','bill_trade_no','bill_mch_trade_no','name','money','realmoney','getmoney','domain','ip','buyer','param','uid','channel','subchannel'];
+		$col = $_POST['column'] ?? '';
+		$val = daddslashes($_POST['value']);
+		if(in_array($col, $allowedCols, true)){
+			if($col=='name'){
+				$sql.=" AND A.`{$col}` like '%{$val}%'";
+			}elseif(($col == 'money' || $col == 'realmoney' || $col == 'getmoney') && strpos($_POST['value'],'-')){
 				$money = explode('-', $_POST['value']);
-				$sql.=" AND A.`{$_POST['column']}`>='{$money[0]}' AND A.`{$_POST['column']}`<='{$money[1]}'";
+				$m0 = floatval($money[0]);
+				$m1 = floatval($money[1]);
+				$sql.=" AND A.`{$col}`>='{$m0}' AND A.`{$col}`<='{$m1}'";
 			}else{
-				$sql.=" AND A.`{$_POST['column']}`='{$_POST['value']}'";
+				$sql.=" AND A.`{$col}`='{$val}'";
 			}
 		}
 	}
@@ -159,7 +169,12 @@ break;
 case 'riskList':
 	$sql=" 1=1";
 	if(isset($_POST['value']) && !empty($_POST['value'])) {
-		$sql.=" AND `{$_POST['column']}`='{$_POST['value']}'";
+		$allowedRiskCols = ['uid','url','content'];
+		$col = $_POST['column'] ?? '';
+		if(in_array($col, $allowedRiskCols, true)){
+			$val = daddslashes($_POST['value']);
+			$sql.=" AND `{$col}`='{$val}'";
+		}
 	}
 	if(isset($_POST['type']) && $_POST['type']>-1) {
 		$type = intval($_POST['type']);

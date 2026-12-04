@@ -192,8 +192,17 @@ class MsgNotice
     public static function robot_webhook($url, $title, $content, $admin = false){
         global $conf, $CACHE;
         $content = str_replace(['*', '<br/>', '<b>', '</b>'], ['\*', "\n", '**', '**'], $content);
+        $parsed = parse_url($url);
+        $scheme = strtolower($parsed['scheme'] ?? '');
+        $host = strtolower($parsed['host'] ?? '');
+        if ($scheme !== 'https' || empty($host)) {
+            if($admin){
+                $CACHE->save('mailerrmsg', ['errmsg'=>'不支持的Webhook地址', 'time'=>date('Y-m-d H:i:s')], 86400);
+            }
+            return false;
+        }
         
-        if (strpos($url, 'oapi.dingtalk.com')) {
+        if ($host === 'oapi.dingtalk.com') {
             $content = '### '.$title."  \n ".str_replace("\n", "  \n ", $content);
             $post = [
                 'msgtype' => 'markdown',
@@ -202,7 +211,7 @@ class MsgNotice
                     'text' => $content,
                 ],
             ];
-        } elseif (strpos($url, 'qyapi.weixin.qq.com')) {
+        } elseif ($host === 'qyapi.weixin.qq.com') {
             $content = '## '.$title."\n".$content;
             $post = [
                 'msgtype' => 'markdown',
@@ -210,7 +219,7 @@ class MsgNotice
                     'content' => $content,
                 ],
             ];
-        } elseif (strpos($url, 'open.feishu.cn') || strpos($url, 'open.larksuite.com')) {
+        } elseif ($host === 'open.feishu.cn' || $host === 'open.larksuite.com') {
             $content = str_replace(['\*', '**'], ['*', ''], strip_tags($content));
             $post = [
                 'msg_type' => 'text',

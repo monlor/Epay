@@ -1,14 +1,26 @@
 <?php
 error_reporting(0);
 define('DB_VERSION', '2056');
-require '../config.php';
+if (php_sapi_name() !== 'cli') {
+	include '../includes/common.php';
+	if (empty($islogin)) {
+		http_response_code(403);
+		exit('Access Denied: 请先登录管理员后台后再执行升级');
+	}
+} else {
+	require '../config.php';
+}
 
 @header('Content-Type: text/html; charset=UTF-8');
+
+if (!preg_match('/^[a-zA-Z0-9_]+$/', (string)$dbconfig['dbqz'])) {
+	exit('数据表前缀不合法');
+}
 
 try{
 	$db=new PDO("mysql:host=".$dbconfig['host'].";dbname=".$dbconfig['dbname'].";port=".$dbconfig['port'],$dbconfig['user'],$dbconfig['pwd']);
 }catch(Exception $e){
-	exit('链接数据库失败:'.$e->getMessage());
+	exit('链接数据库失败');
 }
 date_default_timezone_set("PRC");
 $date = date("Y-m-d");
@@ -17,7 +29,7 @@ $db->exec("set sql_mode = ''");
 $db->exec("set names utf8");
 
 $version = 0;
-if($rs = $db->query("SELECT v FROM pay_config WHERE k='version'")){
+if($rs = $db->query("SELECT v FROM `{$dbconfig['dbqz']}_config` WHERE k='version'")){
 	$version = $rs->fetchColumn();
 }
 

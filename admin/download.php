@@ -37,7 +37,7 @@ function text_encoding($text){
 switch($act){
 case 'settle':
 $type = isset($_GET['type'])?trim($_GET['type']):'common';
-$batch=$_GET['batch'];
+$batch=daddslashes(trim((string)($_GET['batch'] ?? '')));
 $remark = text_encoding($conf['transfer_desc']);
 
 if($type == 'mybank'){
@@ -109,21 +109,21 @@ if($type == 'mybank' || $type == 'alipay'){
 }else{
 	$data = hex2bin('efbbbf').$data;
 }
-$file_name='pay_'.$type.'_'.$batch.'.csv';
+$file_name=preg_replace('/[^a-zA-Z0-9._-]/', '_', 'pay_'.$type.'_'.$batch.'.csv');
 $file_size=strlen($data);
 header("Content-Description: File Transfer");
 header("Content-Type: application/force-download");
 header("Content-Length: {$file_size}");
-header("Content-Disposition:attachment; filename={$file_name}");
+header("Content-Disposition:attachment; filename=\"{$file_name}\"");
 echo $data;
 break;
 
 case 'ustat':
-$startday = trim($_GET['startday']);
-$endday = trim($_GET['endday']);
-$method = trim($_GET['method']);
+$startday = daddslashes(trim((string)($_GET['startday'] ?? '')));
+$endday = daddslashes(trim((string)($_GET['endday'] ?? '')));
+$method = trim((string)($_GET['method'] ?? ''));
 $type = intval($_GET['type']);
-if(!$startday || !$endday)exit("<script language='javascript'>alert('param error');history.go(-1);</script>");
+if(!$startday || !$endday || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $startday) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $endday))exit("<script language='javascript'>alert('param error');history.go(-1);</script>");
 $data = [];
 $columns = ['uid'=>'商户ID', 'total'=>'总计'];
 
@@ -330,7 +330,7 @@ case 'record':
 $starttime = trim($_GET['starttime']);
 $endtime = trim($_GET['endtime']);
 $uid = intval($_GET['uid']);
-$type = trim($_GET['type']);
+$type = daddslashes(trim((string)($_GET['type'] ?? '')));
 
 $sql=" 1=1";
 if(!empty($uid)) {
@@ -369,10 +369,10 @@ case 'transfer':
 $remark = text_encoding($conf['transfer_desc']);
 $starttime = trim($_GET['starttime']);
 $endtime = trim($_GET['endtime']);
-$uid = trim($_GET['uid']);
-$dstatus = trim($_GET['dstatus']);
-$type = trim($_GET['type']);
-$sheet = trim($_GET['sheet']);
+$uid = intval($_GET['uid']);
+$dstatus = isset($_GET['dstatus']) ? trim((string)$_GET['dstatus']) : '';
+$type = daddslashes(trim((string)($_GET['type'] ?? '')));
+$sheet = trim((string)($_GET['sheet'] ?? ''));
 
 $sql=" 1=1";
 if(!empty($uid)) {
@@ -388,7 +388,8 @@ if($sheet == 'alipay'){
 	$sql.=" AND `type`='$type'";
 }
 if(!isNullOrEmpty($dstatus)) {
-	$sql.=" AND `status`={$dstatus}";
+	$dstatusInt = intval($dstatus);
+	$sql.=" AND `status`={$dstatusInt}";
 }
 if(!empty($starttime)){
 	$starttime = date("Y-m-d H:i:s", strtotime($starttime.' 00:00:00'));
@@ -525,10 +526,15 @@ if(!empty($_GET['starttime']) || !empty($_GET['endtime'])){
 	}
 }
 if(isset($_GET['value']) && !empty($_GET['value'])) {
-	if($_GET['column']=='title' || $_GET['column']=='content'){
-		$sql.=" AND A.`{$_GET['column']}` like '%{$_GET['value']}%'";
-	}else{
-		$sql.=" AND A.`{$_GET['column']}`='{$_GET['value']}'";
+	$allowedCols = ['trade_no','thirdid','type','title','content','uid','channel'];
+	$col = $_GET['column'] ?? '';
+	if(in_array($col, $allowedCols, true)){
+		$val = daddslashes($_GET['value']);
+		if($col=='title' || $col=='content'){
+			$sql.=" AND A.`{$col}` like '%{$val}%'";
+		}else{
+			$sql.=" AND A.`{$col}`='{$val}'";
+		}
 	}
 }
 

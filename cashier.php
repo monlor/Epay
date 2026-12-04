@@ -6,12 +6,12 @@ require './includes/common.php';
 @header('Content-Type: text/html; charset=UTF-8');
 
 $other=isset($_GET['other'])?true:false;
-$trade_no=daddslashes($_GET['trade_no']);
-$sitename=base64_decode(daddslashes($_GET['sitename']));
-$row=$DB->getRow("SELECT * FROM pre_order WHERE trade_no='{$trade_no}' limit 1");
+$trade_no=isset($_GET['trade_no'])?trim($_GET['trade_no']):'';
+$sitename=isset($_GET['sitename'])?base64_decode((string)$_GET['sitename']):'';
+$row=$DB->getRow("SELECT * FROM pre_order WHERE trade_no=:trade_no limit 1", [':trade_no'=>$trade_no]);
 if(!$row)sysmsg('该订单号不存在，请返回来源地重新发起请求！');
 if($row['status']==1)sysmsg('该订单已完成支付，请勿重复支付');
-$gid = $DB->getColumn("SELECT gid FROM pre_user WHERE uid='{$row['uid']}' limit 1");
+$gid = $DB->getColumn("SELECT gid FROM pre_user WHERE uid=:uid limit 1", [':uid'=>$row['uid']]);
 $paytype = \lib\Channel::getTypes($row['uid'], $gid);
 
 if(checkwechat()){
@@ -28,7 +28,7 @@ if(checkwechat()){
 <!DOCTYPE html>
 <html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <meta content="width=device-width, initial-scale=1, maximum-scale=1.0, user-scalable=0" name="viewport">
-<title>收银台 | <?php echo $sitename?$sitename:$conf['sitename']?> </title>
+<title>收银台 | <?php echo htmlspecialchars((string)($sitename?$sitename:$conf['sitename']), ENT_QUOTES, 'UTF-8')?> </title>
 <link href="/assets/css/reset.css" rel="stylesheet" type="text/css">
 <link href="/assets/css/main12.css?v=2" rel="stylesheet" type="text/css">
 </head>
@@ -45,7 +45,7 @@ if(checkwechat()){
 
     </div>
 </div>
-<input type="hidden" name="trade_no" value="<?php echo $trade_no?>"/>
+<input type="hidden" name="trade_no" value="<?php echo htmlspecialchars($trade_no, ENT_QUOTES, 'UTF-8')?>"/>
 <!--订单金额-->
 <?php if($other){?>
 <div class="w1080 order-amount12" style="height: auto;">
@@ -61,11 +61,11 @@ if(checkwechat()){
     <ul class="order-amount12-left">
         <li>
             <span>商品名称：</span>
-            <span><?php echo $row['name']?></span>
+            <span><?php echo htmlspecialchars((string)$row['name'], ENT_QUOTES, 'UTF-8')?></span>
         </li>
         <li>
             <span>订单号：</span>
-            <span><?php echo $trade_no?></span>
+            <span><?php echo htmlspecialchars($trade_no, ENT_QUOTES, 'UTF-8')?></span>
         </li>
 		<li>
             <span>创建时间：</span>
@@ -109,7 +109,7 @@ if(checkwechat()){
 </div>
 <!--底部-->
 <div class="w1080 footer12">
-    <p> <?php echo $sitename?$sitename:$conf['sitename']?></p>
+    <p> <?php echo htmlspecialchars((string)($sitename?$sitename:$conf['sitename']), ENT_QUOTES, 'UTF-8')?></p>
 </div>
 
 <script src="<?php echo $cdnpublic?>jquery/1.12.4/jquery.min.js"></script>

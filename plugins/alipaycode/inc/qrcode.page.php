@@ -130,11 +130,11 @@ if (!defined('IN_PLUGIN')) exit();
             <div class="detail" id="orderDetail" style="margin-top: 0px;">
                 <dl class="detail-ct" style="display: none;">
                     <dt>购买物品</dt>
-                    <dd id="productName"><?php echo $order['name'] ?></dd>
+                    <dd id="productName"><?php echo htmlspecialchars((string)$order['name'], ENT_QUOTES, 'UTF-8') ?></dd>
                     <dt>商户订单号</dt>
-                    <dd id="billId"><?php echo $order['trade_no'] ?></dd>
+                    <dd id="billId"><?php echo htmlspecialchars((string)$order['trade_no'], ENT_QUOTES, 'UTF-8') ?></dd>
                     <dt>创建时间</dt>
-                    <dd id="createTime"><?php echo $order['addtime'] ?></dd>
+                    <dd id="createTime"><?php echo htmlspecialchars((string)$order['addtime'], ENT_QUOTES, 'UTF-8') ?></dd>
                 </dl>
                 <a href="javascript:void(0)" class="arrow"><i class="ico-arrow"></i></a>
             </div>
@@ -152,7 +152,7 @@ if (!defined('IN_PLUGIN')) exit();
         <script src="<?php echo $cdnpublic ?>layer/3.1.1/layer.js"></script>
         <script src="<?php echo $cdnpublic ?>jquery.qrcode/1.0/jquery.qrcode.min.js"></script>
         <script>
-            var code_url = '<?php echo $code_url ?>';
+            var code_url = <?php echo json_encode((string)$code_url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?>;
             var code_type = code_url.indexOf('data:image/') > -1 ? 1 : 0;
             if (code_type == 0) {
                 var url_scheme = 'alipays://platformapi/startapp?appId=20000067&url=' + encodeURIComponent(code_url);

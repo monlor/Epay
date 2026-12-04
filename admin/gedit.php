@@ -38,7 +38,7 @@ if($act == 'edit'){
 <div class="panel-heading"><h3 class="panel-title"><?php echo $title?></h3></div>
 <div class="panel-body">
 	<form class="form-horizontal" id="form-store" onsubmit="return save(this)" method="POST">
-		<input type="hidden" name="action" id="action" value="<?php echo $act?>"/>
+		<input type="hidden" name="action" id="action" value="<?php echo htmlspecialchars((string)$act, ENT_QUOTES, 'UTF-8')?>"/>
 		<input type="hidden" name="gid" id="gid"/>
 		<ul class="nav nav-tabs">
 			<li class="active"><a href="#base" data-toggle="tab" aria-expanded="true">基本信息</a></li>

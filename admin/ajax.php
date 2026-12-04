@@ -156,18 +156,28 @@ case 'setArticle': //文章状态
 	exit('{"code":0,"msg":"succ"}');
 break;
 case 'article_upload':
+	if(!isset($_FILES['imgFile']) || $_FILES['imgFile']['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($_FILES['imgFile']['tmp_name'])){
+		exit('{"error":1,"message":"上传文件无效"}');
+	}
+	if($_FILES['imgFile']['size'] > 5 * 1024 * 1024){
+		exit('{"error":1,"message":"上传文件不能超过5MB"}');
+	}
 	$file_name = $_FILES['imgFile']['name'];
 	$tmp_name = $_FILES['imgFile']['tmp_name'];
 	//获得文件扩展名
 	$temp_arr = explode(".", $file_name);
 	$file_ext = array_pop($temp_arr);
 	$file_ext = strtolower(trim($file_ext));
-	if (in_array($file_ext, array('gif', 'jpg', 'jpeg', 'png', 'bmp', 'webp')) === false) {
+	if (in_array($file_ext, array('gif', 'jpg', 'jpeg', 'png', 'bmp', 'webp'), true) === false) {
 		exit('{"error":1,"message":"上传文件扩展名是不允许的扩展名。"}');
+	}
+	$imgInfo = @getimagesize($tmp_name);
+	if (!$imgInfo || !in_array($imgInfo['mime'], ['image/gif','image/jpeg','image/png','image/bmp','image/x-ms-bmp','image/webp'], true)) {
+		exit('{"error":1,"message":"上传文件不是有效的图片。"}');
 	}
 	$filename = md5_file($tmp_name).'.'.$file_ext;
 	$fileurl = '/assets/img/article/'.$filename;
-	if(copy($tmp_name, ROOT.'assets/img/article/'.$filename)){
+	if(move_uploaded_file($tmp_name, ROOT.'assets/img/article/'.$filename)){
 		exit('{"error":0,"url":"'.$fileurl.'"}');
 	}else{
 		exit('{"error":1,"message":"上传失败，请确保有本地写入权限"}');

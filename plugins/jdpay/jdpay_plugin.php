@@ -144,10 +144,10 @@ class jdpay_plugin
 		//echo "decryptStr=".htmlspecialchars($decryptStr)."<br/>";
 		$sha256SourceSignString = hash ( "sha256", $strSourceData);
 		//echo "sha256SourceSignString=".htmlspecialchars($sha256SourceSignString)."<br/>";
-		if($decryptStr == $sha256SourceSignString){
+		if(is_string($decryptStr) && hash_equals($sha256SourceSignString, $decryptStr)){
 			$trade_no = daddslashes($param["tradeNum"]);
 			$out_trade_no = daddslashes($param["tradeNum"]);
-			if($out_trade_no == TRADE_NO && $param["amount"]==$order['realmoney']*100){
+			if(($param["status"] ?? '') == 2 && $out_trade_no == TRADE_NO && intval($param["amount"]) == intval(round($order['realmoney']*100))){
 				processReturn($order, $trade_no);
 			}else{
 				return ['type'=>'error','msg'=>'订单信息校验失败'];

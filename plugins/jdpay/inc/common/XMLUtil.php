@@ -71,7 +71,11 @@ class XMLUtil{
 	}
 	
 	public static function decryptResXml($resultData,&$resData){
-		$resultXml = simplexml_load_string($resultData);
+		if (LIBXML_VERSION < 20900) {
+			libxml_disable_entity_loader(true);
+		}
+		$resultXml = simplexml_load_string($resultData, 'SimpleXMLElement', LIBXML_NOCDATA | LIBXML_NONET);
+		if (!$resultXml) return false;
 		$resultObj = json_decode(json_encode($resultXml),TRUE);
 		$encryptStr = $resultObj["encrypt"];
 		$encryptStr=base64_decode($encryptStr);
@@ -80,7 +84,8 @@ class XMLUtil{
 		$reqBody = TDESUtil::decrypt4HexStr($keys, $encryptStr);
 		//echo "请求返回encrypt Des解密后:".$reqBody."\n";
 		
-		$bodyXml = simplexml_load_string($reqBody);
+		$bodyXml = simplexml_load_string($reqBody, 'SimpleXMLElement', LIBXML_NOCDATA | LIBXML_NONET);
+		if (!$bodyXml) return false;
 		//echo "请求返回encrypt Des解密后:".$bodyXml->saveXML()."\n";
 		$resData = json_decode(json_encode($bodyXml),TRUE);
 		
@@ -107,7 +112,7 @@ class XMLUtil{
 		
 		$decryptStr = RSAUtils::decryptByPublicKey($inputSign);
 		//echo "解密后摘要:".$decryptStr."\n";
-		if($decryptStr==$sha256SourceSignString){
+		if(is_string($decryptStr) && hash_equals($sha256SourceSignString, $decryptStr)){
 			//echo "验签成功<br/>";
 			$flag=true;
 		}else{

@@ -14,15 +14,15 @@ case 'captcha_verify':
 	if(!$pid || !$trade_no)exit(json_encode(['code'=>-1, 'msg'=>'参数不完整']));
 	$captcha_result = verify_captcha4();
 	if($captcha_result !== true){
-		echo json_encode(['code'=>-1, 'msg'=>'验证失败，请重新验证']);
+		exit(json_encode(['code'=>-1, 'msg'=>'验证失败，请重新验证']));
 	}
-	$key = time().getDefendKey($pid, $trade_no).rand(111111,999999);
+	$key = time().getDefendKey($pid, $trade_no).random_int(111111,999999);
 	echo json_encode(['code'=>0, 'key'=>$key]);
 break;
 default:
-	$trade_no=isset($_GET['trade_no'])?daddslashes($_GET['trade_no']):exit('{"code":-2,"msg":"No trade_no!"}');
+	$trade_no=isset($_GET['trade_no'])?trim($_GET['trade_no']):exit('{"code":-2,"msg":"No trade_no!"}');
 
-	$row=$DB->getRow("SELECT * FROM pre_order WHERE trade_no='{$trade_no}' limit 1");
+	$row=$DB->getRow("SELECT * FROM pre_order WHERE trade_no=:trade_no limit 1", [':trade_no'=>$trade_no]);
 	if($row['status']>=1){
 		// 支付完成5分钟后禁止跳转回网站
 		if(!empty($row['endtime']) && time() - strtotime($row['endtime']) > 300){

@@ -4,12 +4,12 @@ include("./inc.php");
 
 if(!checkRefererHost())exit('{"code":403}');
 
-$biz_no = trim($_POST['n']);
-$time = trim($_POST['t']);
-$sign = trim($_POST['s']);
-$openid = trim($_POST['openid']);
+$biz_no = trim((string)($_POST['n'] ?? ''));
+$time = trim((string)($_POST['t'] ?? ''));
+$sign = trim((string)($_POST['s'] ?? ''));
+$openid = isset($_SESSION['red_openid'][$biz_no]) ? trim((string)$_SESSION['red_openid'][$biz_no]) : '';
 if(empty($biz_no) || empty($time) || empty($sign) || empty($openid)) showerrorjson('参数错误');
-if(md5(SYS_KEY.$biz_no.$time.SYS_KEY) != $sign) showerrorjson('签名错误');
+if(!hash_equals(md5(SYS_KEY.$biz_no.$time.SYS_KEY), $sign)) showerrorjson('签名错误');
 if($time < time() - 86400) showerrorjson('红包已过期');
 
 $result = \lib\Transfer::red_receive($biz_no, $openid);

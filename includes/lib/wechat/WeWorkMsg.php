@@ -65,10 +65,16 @@ class WeWorkMsg
         if (!(isset($_GET['msg_signature']) && isset($_GET['timestamp']) && isset($_GET['nonce']))) {
 			return false;
 		}
+        if (empty($this->token) || !is_string($_GET['msg_signature'])) {
+			return false;
+		}
+        if (abs(time() - intval($_GET['timestamp'])) > 300) {
+			return false;
+		}
 
         $signature = $this->getSignature($_GET['timestamp'], $_GET['nonce'], $msg_encrypt);
 
-		return $signature === $_GET['msg_signature'];
+		return hash_equals($signature, $_GET['msg_signature']);
     }
 
     //生成SHA1签名

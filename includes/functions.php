@@ -32,6 +32,10 @@ function curl_get($url)
 	curl_setopt($ch, CURLOPT_HTTPHEADER, $httpheader);
 	curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
 	curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+	if(defined('CURLPROTO_HTTP') && defined('CURLPROTO_HTTPS')){
+		curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+		curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+	}
 	curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 	curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/78.0.3904.108 Safari/537.36');
 	curl_setopt($ch, CURLOPT_TIMEOUT, 5);
@@ -45,6 +49,10 @@ function get_curl($url, $post=0, $referer=0, $cookie=0, $header=0, $ua=0, $nobao
 	curl_setopt($ch, CURLOPT_URL, $url);
 	curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
 	curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+	if(defined('CURLPROTO_HTTP') && defined('CURLPROTO_HTTPS')){
+		curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+		curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+	}
 	$httpheader[] = "Accept: */*";
 	$httpheader[] = "Accept-Encoding: gzip,deflate,sdch";
 	$httpheader[] = "Accept-Language: zh-CN,zh;q=0.8";
@@ -324,7 +332,7 @@ function authcode($string, $operation = 'DECODE', $key = '', $expiry = 0) {
 		$result .= chr(ord($string[$i]) ^ ($box[($box[$a] + $box[$j]) % 256]));
 	}
 	if($operation == 'DECODE') {
-		if(((int)substr($result, 0, 10) == 0 || (int)substr($result, 0, 10) - time() > 0) && substr($result, 10, 16) == substr(md5(substr($result, 26).$keyb), 0, 16)) {
+		if(((int)substr($result, 0, 10) == 0 || (int)substr($result, 0, 10) - time() > 0) && hash_equals(substr(md5(substr($result, 26).$keyb), 0, 16), substr($result, 10, 16))) {
 			return substr($result, 26);
 		} else {
 			return '';
@@ -335,12 +343,11 @@ function authcode($string, $operation = 'DECODE', $key = '', $expiry = 0) {
 }
 
 function random($length, $numeric = 0) {
-	$seed = base_convert(md5(microtime().$_SERVER['DOCUMENT_ROOT']), 16, $numeric ? 10 : 35);
-	$seed = $numeric ? (str_replace('0', '', $seed).'012340567890') : ($seed.'zZ'.strtoupper($seed));
+	$chars = $numeric ? '0123456789' : '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 	$hash = '';
-	$max = strlen($seed) - 1;
+	$max = strlen($chars) - 1;
 	for($i = 0; $i < $length; $i++) {
-		$hash .= $seed[mt_rand(0, $max)];
+		$hash .= $chars[random_int(0, $max)];
 	}
 	return $hash;
 }
@@ -400,6 +407,9 @@ html{background:#eee}body{background:#fff;color:#333;font-family:"微软雅黑",
     exit;
 }
 function returnTemplate($return_url) {
+	if(!is_string($return_url) || (!preg_match('/^https?:\/\//i', $return_url) && !str_starts_with($return_url, '/'))){
+		$return_url = '/payok.html';
+	}
 	$url = base64_encode($return_url);
     ?>
     <!DOCTYPE html>
@@ -556,6 +566,14 @@ function get_main_host($url){
 
 function do_notify($url){
 	global $conf;
+	$parsed = parse_url($url);
+	if(!$parsed || !in_array(strtolower($parsed['scheme'] ?? ''), ['http', 'https'], true) || empty($parsed['host'])){
+		return false;
+	}
+	$host = strtolower(trim($parsed['host'], '[]'));
+	if($host === '169.254.169.254' || $host === 'metadata.google.internal' || str_starts_with($host, '169.254.')){
+		return false;
+	}
 	if($conf['proxy'] == 2 && !empty($conf['proxy_apiurl']) && !empty($conf['proxy_apikey'])){
 		$url = base64_encode($url);
 		$timestamp = strval(time());
@@ -789,10 +807,6 @@ function processOrder(&$srow,$notify=true){
 function changeUserMoney($uid, $money, $add=true, $type=null, $orderid=null){
 	global $DB;
 	if($money<=0)return;
-	if($type=='代付退回' && !empty($orderid)){
-		$isrefund = $DB->getColumn("SELECT id FROM pre_record WHERE uid=:uid AND type='代付退回' AND trade_no=:orderid LIMIT 1", [':uid'=>$uid, ':orderid'=>$orderid]);
-		if($isrefund)return;
-	}
 	$transactionStarted = false;
 	if (!$DB->inTransaction()) {
 		$transactionStarted = $DB->beginTransaction();
@@ -800,6 +814,13 @@ function changeUserMoney($uid, $money, $add=true, $type=null, $orderid=null){
 	}
 	try {
 		$oldmoney = $DB->getColumn("SELECT money FROM pre_user WHERE uid=:uid LIMIT 1 FOR UPDATE", [':uid'=>$uid]);
+		if($type=='代付退回' && !empty($orderid)){
+			$isrefund = $DB->getColumn("SELECT id FROM pre_record WHERE uid=:uid AND type='代付退回' AND trade_no=:orderid LIMIT 1", [':uid'=>$uid, ':orderid'=>$orderid]);
+			if($isrefund){
+				if ($transactionStarted && $DB->inTransaction()) $DB->commit();
+				return;
+			}
+		}
 		if($add == true){
 			$action = 1;
 			$newmoney = round($oldmoney+$money, 2);
@@ -1193,10 +1214,15 @@ function verify_captcha($user_id = 'public'){
 			'client_type' => "web",
 			'ip_address' => $clientip
 		);
-		if ($_SESSION['gtserver'] == 1) {   //服务器正常
-			return $GtSdk->success_validate($_POST['geetest_challenge'], $_POST['geetest_validate'], $_POST['geetest_seccode'], $data);
+		if (!isset($_SESSION['gtserver'])) {
+			return false;
+		}
+		$gtserver = $_SESSION['gtserver'];
+		unset($_SESSION['gtserver']);
+		if ($gtserver == 1) {   //服务器正常
+			return $GtSdk->success_validate($_POST['geetest_challenge'] ?? '', $_POST['geetest_validate'] ?? '', $_POST['geetest_seccode'] ?? '', $data);
 		}else{  //服务器宕机,走failback模式
-			return $GtSdk->fail_validate($_POST['geetest_challenge'],$_POST['geetest_validate'],$_POST['geetest_seccode']);
+			return $GtSdk->fail_validate($_POST['geetest_challenge'] ?? '', $_POST['geetest_validate'] ?? '', $_POST['geetest_seccode'] ?? '');
 		}
 	}
 }
@@ -1513,6 +1539,10 @@ function check_proxy($url)
 	curl_setopt($ch, CURLOPT_HTTPHEADER, $httpheader);
 	curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
 	curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+	if(defined('CURLPROTO_HTTP') && defined('CURLPROTO_HTTPS')){
+		curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+		curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+	}
 	curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
 	curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/78.0.3904.108 Safari/537.36');
 	curl_setopt($ch, CURLOPT_TIMEOUT, 3);

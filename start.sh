@@ -2,18 +2,17 @@
 
 set -e
 
-cat > /var/www/html/config.php <<-EOF
-<?php
-    /*数据库配置*/
-    \$dbconfig=array(
-        'host' => '${DB_HOST}', //数据库服务器
-        'port' => ${DB_PORT:-3306}, //数据库端口
-        'user' => '${DB_USERNAME}', //数据库用户名
-        'pwd' => '${DB_PASSWORD}', //数据库密码
-        'dbname' => '${DB_DATABASE}', //数据库名
-        'dbqz' => 'pay' //数据表前缀
-    );
-EOF
+php -r '
+$dbconfig = [
+    "host" => getenv("DB_HOST") ?: "",
+    "port" => intval(getenv("DB_PORT") ?: 3306),
+    "user" => getenv("DB_USERNAME") ?: "",
+    "pwd" => getenv("DB_PASSWORD") ?: "",
+    "dbname" => getenv("DB_DATABASE") ?: "",
+    "dbqz" => "pay",
+];
+file_put_contents("/var/www/html/config.php", "<?php\n/*数据库配置*/\n\$dbconfig=" . var_export($dbconfig, true) . ";\n");
+'
 
 LOCK_FILE=/var/www/html/install/install.lock
 
