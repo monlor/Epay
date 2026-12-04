@@ -1,7 +1,7 @@
-FROM php:8.1-apache
+FROM php:8.3-apache
 
 LABEL maintainer="me@monlor.com"
-LABEL version="2.1.0"
+LABEL version="2.1.15"
 
 ENV TZ=Asia/Shanghai
 
@@ -16,6 +16,20 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 RUN install-php-extensions gd mysqli pdo pdo_mysql bcmath gmp curl mbstring zip
+
+RUN { \
+    echo 'expose_php = Off'; \
+    echo 'display_errors = Off'; \
+    echo 'display_startup_errors = Off'; \
+    echo 'log_errors = On'; \
+    echo 'session.upload_progress.enabled = 0'; \
+    echo 'session.cookie_httponly = 1'; \
+    echo 'session.cookie_samesite = Lax'; \
+    echo 'session.use_strict_mode = 1'; \
+    echo 'memory_limit = 256M'; \
+    echo 'upload_max_filesize = 16M'; \
+    echo 'post_max_size = 20M'; \
+    } > /usr/local/etc/php/conf.d/99-security.ini
 
 WORKDIR /var/www/html
 
